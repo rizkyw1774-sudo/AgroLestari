@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.AgroLestari" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#14532D</item>
+        <item name="colorPrimaryDark">#0F3D21</item>
+        <item name="android:statusBarColor">#14532D</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+    </style>
+</resources>

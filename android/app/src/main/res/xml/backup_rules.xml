@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include domain="database" path="agro_lestari_native.db" />
+    <include domain="sharedpref" path="agro_lestari_prefs.xml" />
+</full-backup-content>

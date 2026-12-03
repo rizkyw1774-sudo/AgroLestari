@@ -1,0 +1,6 @@
+{
+  "name": "Agro Lestari — Manajemen Gudang & Stok",
+  "description": "Aplikasi inventaris gudang, mutasi stok, stok opname, transfer kasir, dan cadangan offline untuk toko pertanian Agro Lestari.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
