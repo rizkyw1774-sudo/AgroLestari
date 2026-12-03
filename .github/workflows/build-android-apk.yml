@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build-apk:
-    name: Build Casheirs Agro APK
+    name: Agro Lestari APK
     runs-on: ubuntu-latest
 
     steps:
