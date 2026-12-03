@@ -22,17 +22,19 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+
+      - name: Install Android SDK packages
+        run: sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
-        with:
-          gradle-version: "8.9"
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x android/gradlew
 
       - name: Assemble Debug APK
         working-directory: android
-        run: gradle assembleDebug --no-daemon --console=plain --stacktrace -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+        run: ./gradlew assembleDebug --no-daemon --console=plain --stacktrace
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v5
