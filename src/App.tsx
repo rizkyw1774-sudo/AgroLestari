@@ -570,11 +570,13 @@ export default function App() {
     actualStock,
     reason,
     note,
+    timestamp,
   }: {
     productId: string;
     actualStock: number;
     reason: string;
     note: string;
+    timestamp?: number;
   }): Promise<boolean> => {
     const prod = products.find((p) => p.id === productId);
     if (!prod) return false;
@@ -592,7 +594,7 @@ export default function App() {
     const fullNote = `Opname (${reason})${note ? ` — ${note}` : ''}`;
     const trx: StockTransaction = {
       id: generateId('trx'),
-      timestamp: Date.now(),
+      timestamp: typeof timestamp === 'number' && Number.isFinite(timestamp) && timestamp > 0 ? timestamp : Date.now(),
       productId: prod.id,
       productSku: prod.sku,
       productName: prod.name,

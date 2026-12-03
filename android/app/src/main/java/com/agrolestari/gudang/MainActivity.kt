@@ -333,8 +333,8 @@ fun AgroLestariApp(vm: AgroViewModel = viewModel()) {
                     AgroTab.OPNAME -> OpnameScreen(
                         products = products,
                         transactions = transactions,
-                        onSubmitOpname = { pid, actual, reason, note, onDone ->
-                            vm.submitOpname(pid, actual, reason, note, onDone)
+                        onSubmitOpname = { pid, actual, reason, note, ts, onDone ->
+                            vm.submitOpname(pid, actual, reason, note, ts, onDone)
                         }
                     )
 

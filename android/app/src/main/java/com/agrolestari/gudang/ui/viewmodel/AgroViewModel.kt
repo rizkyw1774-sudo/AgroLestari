@@ -285,7 +285,14 @@ class AgroViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun submitOpname(productId: String, actualStock: Double, reason: String, note: String, onDone: () -> Unit) {
+    fun submitOpname(
+        productId: String,
+        actualStock: Double,
+        reason: String,
+        note: String,
+        timestamp: Long = System.currentTimeMillis(),
+        onDone: () -> Unit
+    ) {
         viewModelScope.launch(Dispatchers.IO) {
             val target = db.productDao().getById(productId) ?: return@launch
             val cleanActual = (actualStock.coerceAtLeast(0.0) * 1000.0).roundToLong() / 1000.0
@@ -299,7 +306,7 @@ class AgroViewModel(application: Application) : AndroidViewModel(application) {
             db.transactionDao().insert(
                 StockTransactionEntity(
                     id = AgroFormatters.generateId("trx"),
-                    timestamp = System.currentTimeMillis(),
+                    timestamp = timestamp,
                     productId = target.id,
                     productSku = target.sku,
                     productName = target.name,
