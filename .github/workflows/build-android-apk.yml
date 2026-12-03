@@ -19,20 +19,22 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.9"
 
       - name: Assemble Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v5
         with:
-          name: app-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: agrolestari-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
