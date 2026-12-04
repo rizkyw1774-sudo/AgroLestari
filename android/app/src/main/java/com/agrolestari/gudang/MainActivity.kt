@@ -202,22 +202,17 @@ fun AgroLestariApp(vm: AgroViewModel = viewModel()) {
                         interactionSource = notifSrc,
                         modifier = notifMod
                     ) {
-                        BadgedBox(
-                            badge = {
-                                AnimatedVisibility(
-                                    visible = activeAlerts.isNotEmpty(),
-                                    enter = scaleIn(
-                                        animationSpec = spring(
-                                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                                            stiffness = Spring.StiffnessMedium
-                                        )
-                                    ) + fadeIn(tween(150)),
-                                    exit = scaleOut(tween(120)) + fadeOut(tween(120))
-                                ) {
-                                    Badge(containerColor = AgroRed, contentColor = Color.White) {
-                                        Text("${activeAlerts.size}", fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
+                        badge = {
+    if (activeAlerts.isNotEmpty()) {
+        Badge(containerColor = AgroRed, contentColor = Color.White) {
+            Text(
+                "${activeAlerts.size}",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
                             }
                         ) {
                             Icon(Icons.Default.Notifications, contentDescription = "Pengingat Stok")
