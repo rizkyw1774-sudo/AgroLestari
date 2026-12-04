@@ -202,20 +202,23 @@ fun AgroLestariApp(vm: AgroViewModel = viewModel()) {
                         interactionSource = notifSrc,
                         modifier = notifMod
                     ) {
-                        badge = {
-    if (activeAlerts.isNotEmpty()) {
-        Badge(containerColor = AgroRed, contentColor = Color.White) {
-            Text(
-                "${activeAlerts.size}",
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
-}
+                        BadgedBox(
+                            badge = {
+                                if (activeAlerts.isNotEmpty()) {
+                                    Badge(containerColor = AgroRed, contentColor = Color.White) {
+                                        Text(
+                                            "${activeAlerts.size}",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
                             }
                         ) {
-                            Icon(Icons.Default.Notifications, contentDescription = "Pengingat Stok")
+                            Icon(
+                                Icons.Default.Notifications,
+                                contentDescription = "Pengingat Stok"
+                            )
                         }
                     }
                     val (addSrc, addMod) = rememberSpringPress()
