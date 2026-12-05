@@ -418,15 +418,6 @@ fun AgroLestariApp(vm: AgroViewModel = viewModel()) {
                 }
             },
             onChangeIntervalMin = { vm.setNotifIntervalMinutes(it) },
-            onSendTestNotif = {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                ) {
-                    notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    vm.sendTestDeviceNotification()
-                }
-            },
             onSnooze = { vm.snoozeProductAlert(it) },
             onUnsnooze = { vm.unsnoozeProductAlert(it) },
             onRestock = { pid -> vm.openQuickTransaction(pid, "MASUK") },

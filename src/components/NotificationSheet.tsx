@@ -369,40 +369,6 @@ export const NotificationSheet: React.FC<NotificationSheetProps> = ({
                     }}
                   />
                 </div>
-                {devSupported && (
-                  <div className="nt-set">
-                    <div>
-                      <b className="text-[15px] text-slate-900">Uji notifikasi perangkat</b>
-                      <small>Kirim pengingat percobaan dengan logo gudang ke bilah notifikasi.</small>
-                    </div>
-                    <motion.button
-                      type="button"
-                      whileTap={{ scale: 0.94 }}
-                      className="nt-go"
-                      onClick={async () => {
-                        hapticTap(8);
-                        if (Notification.permission !== 'granted') {
-                          const permRes = await Notification.requestPermission();
-                          if (permRes === 'granted') {
-                            onUpdateCfg({ ...cfg, dev: true });
-                          } else {
-                            onToast('Izin notifikasi ditolak di browser/perangkat', 'warning');
-                            return;
-                          }
-                        }
-                        await showDeviceNotification(
-                          'Pengingat Gudang Agro Lestari',
-                          activeCount > 0
-                            ? `${activeCount} barang perlu dicek atau segera dipesan ulang.`
-                            : 'Notifikasi perangkat aktif — pengingat akan tampil langsung di perangkat.',
-                        );
-                        onToast('Notifikasi uji dikirim ke perangkat');
-                      }}
-                    >
-                      Uji Notif
-                    </motion.button>
-                  </div>
-                )}
               </div>
             </div>
           </motion.div>

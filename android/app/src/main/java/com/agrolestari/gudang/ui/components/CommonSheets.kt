@@ -42,7 +42,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
@@ -634,7 +633,6 @@ fun NotificationBottomSheet(
     notifIntervalMin: Int,
     onToggleDeviceNotif: (Boolean) -> Unit,
     onChangeIntervalMin: (Int) -> Unit,
-    onSendTestNotif: () -> Unit,
     onSnooze: (String) -> Unit,
     onUnsnooze: (String) -> Unit,
     onRestock: (String) -> Unit,
@@ -720,16 +718,6 @@ fun NotificationBottomSheet(
                                     )
                                 )
                             }
-                        }
-
-                        OutlinedButton(
-                            onClick = onSendTestNotif,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.Default.Notifications, contentDescription = null, modifier = Modifier.size(16.dp), tint = AgroPrimary)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Uji Notifikasi ke HP Sekarang", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AgroPrimary)
                         }
                     }
                 }

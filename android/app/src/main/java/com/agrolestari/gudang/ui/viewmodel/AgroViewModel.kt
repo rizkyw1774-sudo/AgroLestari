@@ -428,15 +428,6 @@ class AgroViewModel(application: Application) : AndroidViewModel(application) {
         StockAlertScheduler.syncPeriodicSchedule(getApplication())
     }
 
-    fun sendTestDeviceNotification() {
-        StockNotificationHelper.showTestNotification(
-            getApplication(),
-            activeAlerts.value.size,
-            reminders.value.count { !it.done }
-        )
-        emitToast("Notifikasi uji dikirim ke bilah notifikasi HP")
-    }
-
     fun setAutoBackupEnabled(enabled: Boolean) {
         _autoBackupOn.value = enabled
         prefs.edit().putBoolean("autobackup_on", enabled).apply()
