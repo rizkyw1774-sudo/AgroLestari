@@ -6,10 +6,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -173,444 +176,386 @@ fun OpnameScreen(
         }
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        // Opname Input Card (matches TransaksiScreen card layout)
-        item {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, AgroOutline),
-                modifier = Modifier.fillMaxWidth()
+    val opnameFormCard: @Composable () -> Unit = {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = Color.White,
+            border = BorderStroke(1.dp, AgroOutline),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        "Catat Cek Fisik (Opname)",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = AgroSlate900
-                    )
-
-                    // Mode indicator banner matching Mutasi top bar
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = AgroAmberBg,
-                        border = BorderStroke(1.dp, AgroAmberBorder),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.FactCheck,
-                                contentDescription = null,
-                                tint = AgroAmber,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Column {
-                                Text(
-                                    "Mode Penyesuaian Stok Nyata",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = AgroSlate900
-                                )
-                                Text(
-                                    "Samakan catatan sistem dengan stok fisik di rak gudang.",
-                                    fontSize = 11.sp,
-                                    color = AgroSlate700
-                                )
-                            }
-                        }
-                    }
-
-                    // Product selector button (identical layout to TransaksiScreen)
-                    OutlinedButton(
-                        onClick = { showProductSheet = true },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Barang Terpilih", fontSize = 11.sp, color = AgroSlate500)
-                            Text(
-                                selected?.let { "${it.sku} · ${it.name}" } ?: "Pilih Barang…",
-                                fontWeight = FontWeight.Bold,
-                                color = AgroSlate900,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (selected != null) {
-                                Text(
-                                    "Stok tercatat sistem: ${AgroFormatters.formatNumber(selected.stock)} ${selected.unit}",
-                                    fontSize = 12.sp,
-                                    color = AgroPrimary
-                                )
-                            }
-                        }
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = null)
-                    }
-
-                    // Physical Qty + Quick Adjust buttons (mirrors TransaksiScreen Qty row)
-                    if (selected != null) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OutlinedTextField(
-                                value = actualText,
-                                onValueChange = { actualText = it },
-                                label = { Text("Fisik Nyata (${selected.unit})") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                singleLine = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                            OutlinedButton(
-                                onClick = {
-                                    val cur = actualText.replace(",", ".").toDoubleOrNull() ?: selected.stock
-                                    val next = max(0.0, cur - 1.0)
-                                    actualText = AgroFormatters.formatNumber(next).replace(".", "").replace(",", ".")
-                                },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 14.dp),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Text("-1", fontWeight = FontWeight.Bold)
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    actualText = AgroFormatters.formatNumber(selected.stock).replace(".", "").replace(",", ".")
-                                },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 14.dp),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Text("Reset", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    val cur = actualText.replace(",", ".").toDoubleOrNull() ?: selected.stock
-                                    actualText = AgroFormatters.formatNumber(cur + 1.0).replace(".", "").replace(",", ".")
-                                },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 14.dp),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Text("+1", fontWeight = FontWeight.Bold)
-                            }
-                        }
-
-                        // Date & Time Picker Popup Trigger (mirrors TransaksiScreen)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OutlinedButton(
-                                onClick = { showDatePicker = true },
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = AgroPrimary, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("Tanggal & Jam Opname", fontSize = 10.sp, color = AgroSlate500)
-                                    Text(
-                                        AgroFormatters.formatDateTime(selectedTimestamp),
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = AgroSlate900
-                                    )
-                                }
-                                Icon(Icons.Default.Schedule, contentDescription = null, tint = AgroSlate500, modifier = Modifier.size(18.dp))
-                            }
-                            TextButton(onClick = { selectedTimestamp = System.currentTimeMillis() }) {
-                                Text("Sekarang", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AgroPrimary)
-                            }
-                        }
-
-                        AnimatedVisibility(visible = actualVal != null) {
-                            val diffBg = when {
-                                diff > 0.0 -> AgroEmeraldBg
-                                diff < 0.0 -> AgroRedBg
-                                else -> Color(0xFFF1F5F9)
-                            }
-                            val diffBorder = when {
-                                diff > 0.0 -> AgroEmeraldBorder
-                                diff < 0.0 -> AgroRedBorder
-                                else -> AgroOutline
-                            }
-                            val diffColor = when {
-                                diff > 0.0 -> AgroEmerald
-                                diff < 0.0 -> AgroRed
-                                else -> AgroSlate700
-                            }
-                            Surface(
-                                color = diffBg,
-                                border = BorderStroke(1.dp, diffBorder),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                val sign = if (diff > 0.0) "+" else ""
-                                Text(
-                                    if (diff == 0.0) "Selisih: 0 (Sesuai sistem)"
-                                    else "Selisih Penyesuaian: $sign${AgroFormatters.formatNumber(diff)} ${selected.unit}",
-                                    style = TextStyle(fontFeatureSettings = "tnum"),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    color = diffColor,
-                                    modifier = Modifier.padding(10.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    OutlinedButton(
-                        onClick = { showReasonSheet = true },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Alasan: ", fontSize = 12.sp, color = AgroSlate500)
-                            Text(reason, fontWeight = FontWeight.Bold, color = AgroSlate900, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = null)
-                    }
-
-                    // Quick Note chips (mirrors TransaksiScreen)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        quickNotes.forEach { qn ->
-                            FilterChip(
-                                selected = note == qn,
-                                onClick = { note = qn },
-                                label = { Text(qn, fontSize = 11.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = AgroPrimaryContainer,
-                                    selectedLabelColor = AgroPrimary
-                                )
-                            )
-                        }
-                    }
-
-                    OutlinedTextField(
-                        value = note,
-                        onValueChange = { note = it },
-                        label = { Text("Keterangan / Catatan Tambahan") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    val (saveSrc, saveMod) = rememberSpringPress()
-                    Button(
-                        enabled = selected != null && actualVal != null && diff != 0.0,
-                        colors = ButtonDefaults.buttonColors(containerColor = AgroPrimary),
-                        shape = RoundedCornerShape(14.dp),
-                        interactionSource = saveSrc,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(saveMod),
-                        onClick = { showConfirm = true }
-                    ) {
-                        Text(
-                            "Simpan Penyesuaian Stok Fisik",
-                            fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.padding(vertical = 4.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        // Opname History Header Card (matches TransaksiScreen history header + CSV export)
-        item {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, AgroOutline),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "Riwayat Opname (${opnameHistory.size})",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = AgroSlate900
-                        )
-                        OutlinedButton(
-                            onClick = {
-                                val rows = listOf(
-                                    listOf("Tanggal", "SKU", "Nama Barang", "Selisih", "Satuan", "Stok Awal", "Stok Akhir", "Keterangan")
-                                ) + opnameHistory.map {
-                                    listOf(
-                                        AgroFormatters.formatDateTime(it.timestamp),
-                                        it.productSku,
-                                        it.productName,
-                                        it.qty,
-                                        it.unit,
-                                        it.prevStock,
-                                        it.newStock,
-                                        it.note
-                                    )
-                                }
-                                val csv = AgroCsv.build(rows)
-                                NativeShareHelper.shareTextFile(
-                                    context,
-                                    "riwayat-opname-agro.csv",
-                                    csv,
-                                    "text/csv",
-                                    "Bagikan Riwayat Opname CSV"
-                                )
-                            },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("CSV", fontSize = 12.sp)
-                        }
-                    }
-
-                    OutlinedTextField(
-                        value = historySearch,
-                        onValueChange = { historySearch = it },
-                        placeholder = { Text("Cari nama, SKU, atau catatan…", fontSize = 13.sp) },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        listOf("SEMUA" to "Semua", "LEBIH" to "Lebih (+)", "KURANG" to "Kurang (-)").forEach { (key, lbl) ->
-                            FilterChip(
-                                selected = historyFilter == key,
-                                onClick = { historyFilter = key },
-                                label = { Text(lbl, fontSize = 12.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = AgroPrimaryContainer,
-                                    selectedLabelColor = AgroPrimary
-                                )
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        if (opnameHistory.isEmpty()) {
-            item {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, AgroOutline),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        "Belum ada riwayat penyesuaian opname yang cocok.",
-                        fontSize = 13.sp,
-                        color = AgroSlate500,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
-            }
-        } else {
-            items(opnameHistory, key = { it.id }) { trx ->
-                val isPlus = trx.qty >= 0.0
-                val color = if (isPlus) AgroEmerald else AgroRed
-                val bg = if (isPlus) AgroEmeraldBg else AgroRedBg
-                val border = if (isPlus) AgroEmeraldBorder else AgroRedBorder
+                Text(
+                    "Catat Cek Fisik (Opname)",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = AgroSlate900
+                )
 
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, AgroOutline),
+                    shape = RoundedCornerShape(12.dp),
+                    color = AgroAmberBg,
+                    border = BorderStroke(1.dp, AgroAmberBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(bg),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                if (isPlus) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
-                                contentDescription = null,
-                                tint = color,
-                                modifier = Modifier.size(18.dp)
+                        Icon(
+                            Icons.Default.FactCheck,
+                            contentDescription = null,
+                            tint = AgroAmber,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column {
+                            Text(
+                                "Mode Penyesuaian Stok Nyata",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = AgroSlate900
+                            )
+                            Text(
+                                "Samakan catatan sistem dengan stok fisik di rak gudang.",
+                                fontSize = 11.sp,
+                                color = AgroSlate700
                             )
                         }
-                        Column(modifier = Modifier.weight(1f)) {
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = { showProductSheet = true },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Barang Terpilih", fontSize = 11.sp, color = AgroSlate500)
+                        Text(
+                            selected?.let { "${it.sku} · ${it.name}" } ?: "Pilih Barang…",
+                            fontWeight = FontWeight.Bold,
+                            color = AgroSlate900,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (selected != null) {
                             Text(
-                                trx.productName,
+                                "Stok tercatat sistem: ${AgroFormatters.formatNumber(selected.stock)} ${selected.unit}",
+                                fontSize = 12.sp,
+                                color = AgroPrimary
+                            )
+                        }
+                    }
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null)
+                }
+
+                if (selected != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = actualText,
+                            onValueChange = { actualText = it },
+                            label = { Text("Fisik Nyata (${selected.unit})") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                val cur = actualText.replace(",", ".").toDoubleOrNull() ?: selected.stock
+                                val next = max(0.0, cur - 1.0)
+                                actualText = AgroFormatters.formatNumber(next).replace(".", "").replace(",", ".")
+                            },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 14.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("-1", fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                actualText = AgroFormatters.formatNumber(selected.stock).replace(".", "").replace(",", ".")
+                            },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 14.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Reset", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val cur = actualText.replace(",", ".").toDoubleOrNull() ?: selected.stock
+                                actualText = AgroFormatters.formatNumber(cur + 1.0).replace(".", "").replace(",", ".")
+                            },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 14.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("+1", fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = { showDatePicker = true },
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = AgroPrimary, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Tanggal & Jam Opname", fontSize = 10.sp, color = AgroSlate500)
+                                Text(
+                                    AgroFormatters.formatDateTime(selectedTimestamp),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AgroSlate900
+                                )
+                            }
+                            Icon(Icons.Default.Schedule, contentDescription = null, tint = AgroSlate500, modifier = Modifier.size(18.dp))
+                        }
+                        TextButton(onClick = { selectedTimestamp = System.currentTimeMillis() }) {
+                            Text("Sekarang", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AgroPrimary)
+                        }
+                    }
+
+                    AnimatedVisibility(visible = actualVal != null) {
+                        val diffBg = when {
+                            diff > 0.0 -> AgroEmeraldBg
+                            diff < 0.0 -> AgroRedBg
+                            else -> Color(0xFFF1F5F9)
+                        }
+                        val diffBorder = when {
+                            diff > 0.0 -> AgroEmeraldBorder
+                            diff < 0.0 -> AgroRedBorder
+                            else -> AgroOutline
+                        }
+                        val diffColor = when {
+                            diff > 0.0 -> AgroEmerald
+                            diff < 0.0 -> AgroRed
+                            else -> AgroSlate700
+                        }
+                        Surface(
+                            color = diffBg,
+                            border = BorderStroke(1.dp, diffBorder),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            val sign = if (diff > 0.0) "+" else ""
+                            Text(
+                                if (diff == 0.0) "Selisih: 0 (Sesuai sistem)"
+                                else "Selisih Penyesuaian: $sign${AgroFormatters.formatNumber(diff)} ${selected.unit}",
+                                style = TextStyle(fontFeatureSettings = "tnum"),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                "${trx.productSku} · ${AgroFormatters.formatDateTime(trx.timestamp)}",
-                                fontSize = 11.sp,
-                                color = AgroSlate500
-                            )
-                            if (trx.note.isNotBlank()) {
-                                Text(
-                                    trx.note,
-                                    fontSize = 11.sp,
-                                    color = AgroSlate700,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            val sign = if (trx.qty > 0) "+" else ""
-                            Surface(
-                                color = bg,
-                                border = BorderStroke(1.dp, border),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text(
-                                    "$sign${AgroFormatters.formatNumber(trx.qty)} ${trx.unit}",
-                                    style = TextStyle(fontFeatureSettings = "tnum"),
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 12.sp,
-                                    color = color,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                )
-                            }
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                "${AgroFormatters.formatNumber(trx.prevStock)} → ${AgroFormatters.formatNumber(trx.newStock)}",
-                                style = TextStyle(fontFeatureSettings = "tnum"),
-                                fontSize = 10.sp,
-                                color = AgroSlate500
+                                color = diffColor,
+                                modifier = Modifier.padding(10.dp)
                             )
                         }
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = { showReasonSheet = true },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Alasan: ", fontSize = 12.sp, color = AgroSlate500)
+                        Text(reason, fontWeight = FontWeight.Bold, color = AgroSlate900, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null)
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    quickNotes.forEach { qn ->
+                        FilterChip(
+                            selected = note == qn,
+                            onClick = { note = qn },
+                            label = { Text(qn, fontSize = 11.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = AgroPrimaryContainer,
+                                selectedLabelColor = AgroPrimary
+                            )
+                        )
+                    }
+                }
+
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text("Keterangan / Catatan Tambahan") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                val (saveSrc, saveMod) = rememberSpringPress()
+                Button(
+                    enabled = selected != null && actualVal != null && diff != 0.0,
+                    colors = ButtonDefaults.buttonColors(containerColor = AgroPrimary),
+                    shape = RoundedCornerShape(14.dp),
+                    interactionSource = saveSrc,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(saveMod),
+                    onClick = { showConfirm = true }
+                ) {
+                    Text(
+                        "Simpan Penyesuaian Stok Fisik",
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
+                }
+            }
+        }
+    }
+
+    val opnameHistoryHeaderCard: @Composable () -> Unit = {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = Color.White,
+            border = BorderStroke(1.dp, AgroOutline),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Riwayat Opname (${opnameHistory.size})",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = AgroSlate900
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            val rows = listOf(
+                                listOf("Tanggal", "SKU", "Nama Barang", "Selisih", "Satuan", "Stok Awal", "Stok Akhir", "Keterangan")
+                            ) + opnameHistory.map {
+                                listOf(
+                                    AgroFormatters.formatDateTime(it.timestamp),
+                                    it.productSku,
+                                    it.productName,
+                                    it.qty,
+                                    it.unit,
+                                    it.prevStock,
+                                    it.newStock,
+                                    it.note
+                                )
+                            }
+                            val csv = AgroCsv.build(rows)
+                            NativeShareHelper.shareTextFile(
+                                context,
+                                "riwayat-opname-agro.csv",
+                                csv,
+                                "text/csv",
+                                "Bagikan Riwayat Opname CSV"
+                            )
+                        },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("CSV", fontSize = 12.sp)
+                    }
+                }
+
+                OutlinedTextField(
+                    value = historySearch,
+                    onValueChange = { historySearch = it },
+                    placeholder = { Text("Cari nama, SKU, atau catatan…", fontSize = 13.sp) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf("SEMUA" to "Semua", "LEBIH" to "Lebih (+)", "KURANG" to "Kurang (-)").forEach { (key, lbl) ->
+                        FilterChip(
+                            selected = historyFilter == key,
+                            onClick = { historyFilter = key },
+                            label = { Text(lbl, fontSize = 12.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = AgroPrimaryContainer,
+                                selectedLabelColor = AgroPrimary
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isTwoCol = maxWidth >= 680.dp
+
+        if (isTwoCol) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(0.95f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 20.dp)
+                ) {
+                    opnameFormCard()
+                }
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1.05f)
+                        .fillMaxHeight(),
+                    contentPadding = PaddingValues(vertical = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    item { opnameHistoryHeaderCard() }
+                    if (opnameHistory.isEmpty()) {
+                        item { OpnameEmptyCard() }
+                    } else {
+                        items(opnameHistory, key = { it.id }) { trx ->
+                            OpnameHistoryItemCard(trx)
+                        }
+                    }
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                item { opnameFormCard() }
+                item { opnameHistoryHeaderCard() }
+                if (opnameHistory.isEmpty()) {
+                    item { OpnameEmptyCard() }
+                } else {
+                    items(opnameHistory, key = { it.id }) { trx ->
+                        OpnameHistoryItemCard(trx)
                     }
                 }
             }
@@ -752,5 +697,105 @@ fun OpnameScreen(
                 TextButton(onClick = { showConfirm = false }) { Text("Batal") }
             }
         )
+    }
+}
+
+@Composable
+private fun OpnameEmptyCard() {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, AgroOutline),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            "Belum ada riwayat penyesuaian opname yang cocok.",
+            fontSize = 13.sp,
+            color = AgroSlate500,
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
+@Composable
+private fun OpnameHistoryItemCard(trx: StockTransactionEntity) {
+    val isPlus = trx.qty >= 0.0
+    val color = if (isPlus) AgroEmerald else AgroRed
+    val bg = if (isPlus) AgroEmeraldBg else AgroRedBg
+    val border = if (isPlus) AgroEmeraldBorder else AgroRedBorder
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, AgroOutline),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(bg),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    if (isPlus) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    trx.productName,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    "${trx.productSku} · ${AgroFormatters.formatDateTime(trx.timestamp)}",
+                    fontSize = 11.sp,
+                    color = AgroSlate500
+                )
+                if (trx.note.isNotBlank()) {
+                    Text(
+                        trx.note,
+                        fontSize = 11.sp,
+                        color = AgroSlate700,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                val sign = if (trx.qty > 0) "+" else ""
+                Surface(
+                    color = bg,
+                    border = BorderStroke(1.dp, border),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        "$sign${AgroFormatters.formatNumber(trx.qty)} ${trx.unit}",
+                        style = TextStyle(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 12.sp,
+                        color = color,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    "${AgroFormatters.formatNumber(trx.prevStock)} → ${AgroFormatters.formatNumber(trx.newStock)}",
+                    style = TextStyle(fontFeatureSettings = "tnum"),
+                    fontSize = 10.sp,
+                    color = AgroSlate500
+                )
+            }
+        }
     }
 }

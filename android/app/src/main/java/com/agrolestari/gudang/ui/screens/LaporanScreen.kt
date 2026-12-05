@@ -14,6 +14,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -152,204 +153,269 @@ fun LaporanScreen(
         }
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        // Native Exports (CSV + Native PdfDocument)
-        item {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, AgroOutline),
-                modifier = Modifier.fillMaxWidth()
+    val exportCard: @Composable (Modifier) -> Unit = { cardModifier ->
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = Color.White,
+            border = BorderStroke(1.dp, AgroOutline),
+            modifier = cardModifier
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Ekspor & Bagikan Laporan", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate900)
-                    Text("Kirim laporan stok Excel CSV atau dokumen PDF langsung lewat WhatsApp/Email.", fontSize = 12.sp, color = AgroSlate500)
+                Text("Ekspor & Bagikan Laporan", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate900)
+                Text("Kirim laporan stok Excel CSV atau dokumen PDF langsung lewat WhatsApp/Email.", fontSize = 12.sp, color = AgroSlate500)
 
-                    OutlinedButton(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        onClick = {
-                            val rows = listOf(
-                                listOf("SKU", "Nama Barang", "Kategori", "Satuan", "Stok", "Stok Min", "Harga Modal", "Harga Jual", "Nilai Aset", "Lokasi")
-                            ) + products.sortedBy { it.sku }.map { p ->
-                                val valAset = (max(0.0, p.stock) * p.cost).roundToLong()
-                                listOf(p.sku, p.name, p.category, p.unit, p.stock, p.minStock, p.cost, p.price, valAset, p.location)
-                            }
-                            val csv = AgroCsv.build(rows)
-                            NativeShareHelper.shareTextFile(context, "laporan-stok-agrolestari.csv", csv, "text/csv", "Bagikan Laporan Stok CSV")
+                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    onClick = {
+                        val rows = listOf(
+                            listOf("SKU", "Nama Barang", "Kategori", "Satuan", "Stok", "Stok Min", "Harga Modal", "Harga Jual", "Nilai Aset", "Lokasi")
+                        ) + products.sortedBy { it.sku }.map { p ->
+                            val valAset = (max(0.0, p.stock) * p.cost).roundToLong()
+                            listOf(p.sku, p.name, p.category, p.unit, p.stock, p.minStock, p.cost, p.price, valAset, p.location)
                         }
-                    ) {
-                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Bagikan Data Stok CSV (${products.size} barang)", fontWeight = FontWeight.Bold)
+                        val csv = AgroCsv.build(rows)
+                        NativeShareHelper.shareTextFile(context, "laporan-stok-agrolestari.csv", csv, "text/csv", "Bagikan Laporan Stok CSV")
                     }
+                ) {
+                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Bagikan Data Stok CSV (${products.size} barang)", fontWeight = FontWeight.Bold)
+                }
 
-                    OutlinedButton(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        onClick = {
-                            val rows = listOf(
-                                listOf("Tanggal", "SKU", "Nama Barang", "Tipe", "Jumlah", "Satuan", "Stok Awal", "Stok Akhir", "Keterangan")
-                            ) + transactions.map { t ->
-                                listOf(
-                                    AgroFormatters.formatDateTime(t.timestamp),
-                                    t.productSku,
-                                    t.productName,
-                                    t.type,
-                                    t.qty,
-                                    t.unit,
-                                    t.prevStock,
-                                    t.newStock,
-                                    t.note
-                                )
-                            }
-                            val csv = AgroCsv.build(rows)
-                            NativeShareHelper.shareTextFile(context, "riwayat-mutasi-agrolestari.csv", csv, "text/csv", "Bagikan Riwayat Mutasi CSV")
+                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    onClick = {
+                        val rows = listOf(
+                            listOf("Tanggal", "SKU", "Nama Barang", "Tipe", "Jumlah", "Satuan", "Stok Awal", "Stok Akhir", "Keterangan")
+                        ) + transactions.map { t ->
+                            listOf(
+                                AgroFormatters.formatDateTime(t.timestamp),
+                                t.productSku,
+                                t.productName,
+                                t.type,
+                                t.qty,
+                                t.unit,
+                                t.prevStock,
+                                t.newStock,
+                                t.note
+                            )
                         }
-                    ) {
-                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Bagikan Riwayat Mutasi CSV (${transactions.size})", fontWeight = FontWeight.Bold)
+                        val csv = AgroCsv.build(rows)
+                        NativeShareHelper.shareTextFile(context, "riwayat-mutasi-agrolestari.csv", csv, "text/csv", "Bagikan Riwayat Mutasi CSV")
                     }
+                ) {
+                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Bagikan Riwayat Mutasi CSV (${transactions.size})", fontWeight = FontWeight.Bold)
+                }
 
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = AgroPrimary),
+                    shape = RoundedCornerShape(12.dp),
+                    onClick = {
+                        shareNativePdfReport(context, products)
+                        onToast("Dokumen PDF dibuat")
+                    }
+                ) {
+                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Ekspor & Bagikan Laporan PDF", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+
+    val backupCard: @Composable (Modifier) -> Unit = { cardModifier ->
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = Color.White,
+            border = BorderStroke(1.dp, AgroOutline),
+            modifier = cardModifier
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Cadangan Data & Pemulihan (SQLite Lokal)", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate900)
+                if (lastBackupTs > 0L) {
+                    Surface(color = AgroEmeraldBg, border = BorderStroke(1.dp, AgroEmeraldBorder), shape = RoundedCornerShape(10.dp)) {
+                        Text(
+                            "Ekspor cadangan terakhir: ${AgroFormatters.formatDateTime(lastBackupTs)}",
+                            fontSize = 12.sp,
+                            color = AgroPrimary,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Button(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = AgroPrimary),
                         shape = RoundedCornerShape(12.dp),
                         onClick = {
-                            shareNativePdfReport(context, products)
-                            onToast("Dokumen PDF dibuat")
+                            val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+                            saveJsonLauncher.launch("agro-lestari-backup-$stamp.json")
                         }
                     ) {
-                        Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Ekspor & Bagikan Laporan PDF", fontWeight = FontWeight.Bold)
+                        Icon(Icons.Default.Backup, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Simpan JSON", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
-                }
-            }
-        }
-
-        // Backup & Restore JSON
-        item {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, AgroOutline),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Cadangan Data & Pemulihan (SQLite Lokal)", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate900)
-                    if (lastBackupTs > 0L) {
-                        Surface(color = AgroEmeraldBg, border = BorderStroke(1.dp, AgroEmeraldBorder), shape = RoundedCornerShape(10.dp)) {
-                            Text(
-                                "Ekspor cadangan terakhir: ${AgroFormatters.formatDateTime(lastBackupTs)}",
-                                fontSize = 12.sp,
-                                color = AgroPrimary,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(10.dp)
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Button(
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.buttonColors(containerColor = AgroPrimary),
-                            shape = RoundedCornerShape(12.dp),
-                            onClick = {
-                                val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
-                                saveJsonLauncher.launch("agro-lestari-backup-$stamp.json")
-                            }
-                        ) {
-                            Icon(Icons.Default.Backup, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Simpan JSON", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                        OutlinedButton(
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            onClick = { openJsonLauncher.launch(arrayOf("application/json", "*/*")) }
-                        ) {
-                            Icon(Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Pulihkan JSON", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFFF8FAFC),
-                        border = BorderStroke(1.dp, AgroOutline)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("Cadangan Otomatis (Tiap 4 Hari)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                Text("Menyimpan 3 salinan terbaru otomatis di database perangkat.", fontSize = 11.sp, color = AgroSlate500)
-                            }
-                            Switch(
-                                checked = autoBackupOn,
-                                onCheckedChange = onToggleAutoBackup,
-                                colors = SwitchDefaults.colors(checkedTrackColor = AgroPrimary)
-                            )
-                        }
-                    }
-
                     OutlinedButton(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp),
-                        onClick = onCreateSnapshotNow
+                        onClick = { openJsonLauncher.launch(arrayOf("application/json", "*/*")) }
                     ) {
-                        Text("Buat Titik Cadangan Sekarang", fontWeight = FontWeight.Bold)
+                        Icon(Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Pulihkan JSON", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-            }
-        }
 
-        if (snapshots.isNotEmpty()) {
-            item {
-                Text("Riwayat Cadangan Lokal (${snapshots.size})", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate900)
-            }
-            items(snapshots, key = { it.ts }) { snap ->
-                val kindLabel = when (snap.kind) {
-                    "auto" -> "Otomatis"
-                    "safety" -> "Pengaman"
-                    else -> "Manual"
-                }
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, AgroOutline),
-                    modifier = Modifier.fillMaxWidth()
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFF8FAFC),
+                    border = BorderStroke(1.dp, AgroOutline)
                 ) {
                     Row(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("$kindLabel · ${AgroFormatters.formatDateTime(snap.ts)}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text("${snap.productCount} barang · ${snap.transactionCount} mutasi", fontSize = 11.sp, color = AgroSlate500)
+                            Text("Cadangan Otomatis (Tiap 4 Hari)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text("Menyimpan 3 salinan terbaru otomatis di database perangkat.", fontSize = 11.sp, color = AgroSlate500)
                         }
-                        TextButton(onClick = { pendingRestoreJson = snap.json }) {
-                            Text("Pulihkan", color = AgroPrimary, fontWeight = FontWeight.ExtraBold)
+                        Switch(
+                            checked = autoBackupOn,
+                            onCheckedChange = onToggleAutoBackup,
+                            colors = SwitchDefaults.colors(checkedTrackColor = AgroPrimary)
+                        )
+                    }
+                }
+
+                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    onClick = onCreateSnapshotNow
+                ) {
+                    Text("Buat Titik Cadangan Sekarang", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isWide = maxWidth >= 680.dp
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(if (isWide) 20.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 14.dp)
+        ) {
+            if (isWide) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        exportCard(Modifier.weight(1f).fillMaxHeight())
+                        backupCard(Modifier.weight(1f).fillMaxHeight())
+                    }
+                }
+            } else {
+                item { exportCard(Modifier.fillMaxWidth()) }
+                item { backupCard(Modifier.fillMaxWidth()) }
+            }
+
+            if (snapshots.isNotEmpty()) {
+                item {
+                    Text("Riwayat Cadangan Lokal (${snapshots.size})", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate900)
+                }
+                if (isWide) {
+                    val snapRows = snapshots.chunked(2)
+                    items(snapRows, key = { pair -> pair.joinToString("-") { it.ts.toString() } }) { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            pair.forEach { snap ->
+                                val kindLabel = when (snap.kind) {
+                                    "auto" -> "Otomatis"
+                                    "safety" -> "Pengaman"
+                                    else -> "Manual"
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = Color.White,
+                                    border = BorderStroke(1.dp, AgroOutline),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("$kindLabel · ${AgroFormatters.formatDateTime(snap.ts)}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                            Text("${snap.productCount} barang · ${snap.transactionCount} mutasi", fontSize = 11.sp, color = AgroSlate500)
+                                        }
+                                        TextButton(onClick = { pendingRestoreJson = snap.json }) {
+                                            Text("Pulihkan", color = AgroPrimary, fontWeight = FontWeight.ExtraBold)
+                                        }
+                                    }
+                                }
+                            }
+                            if (pair.size == 1) {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                } else {
+                    items(snapshots, key = { it.ts }) { snap ->
+                        val kindLabel = when (snap.kind) {
+                            "auto" -> "Otomatis"
+                            "safety" -> "Pengaman"
+                            else -> "Manual"
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.dp, AgroOutline),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("$kindLabel · ${AgroFormatters.formatDateTime(snap.ts)}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("${snap.productCount} barang · ${snap.transactionCount} mutasi", fontSize = 11.sp, color = AgroSlate500)
+                                }
+                                TextButton(onClick = { pendingRestoreJson = snap.json }) {
+                                    Text("Pulihkan", color = AgroPrimary, fontWeight = FontWeight.ExtraBold)
+                                }
+                            }
                         }
                     }
                 }
             }
-        }
 
         // Interactive Soft-Divided Valuation Table
         item {
@@ -707,6 +773,7 @@ fun LaporanScreen(
                 }
             }
         }
+    }
     }
 
     if (pendingRestoreJson != null) {
