@@ -103,6 +103,7 @@ import com.agrolestari.gudang.ui.theme.AgroPrimary
 import com.agrolestari.gudang.ui.theme.AgroPrimaryContainer
 import com.agrolestari.gudang.ui.theme.AgroPrimaryMid
 import com.agrolestari.gudang.ui.theme.AgroRed
+import com.agrolestari.gudang.ui.theme.AgroRedBg
 import com.agrolestari.gudang.ui.theme.AgroSlate500
 import com.agrolestari.gudang.ui.theme.AgroSlate700
 import com.agrolestari.gudang.ui.theme.AgroSlate900

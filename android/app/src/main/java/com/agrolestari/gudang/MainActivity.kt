@@ -11,7 +11,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
@@ -284,7 +283,7 @@ fun AgroLestariApp(vm: AgroViewModel = viewModel()) {
                                 val (notifSrc, notifMod) = rememberSpringPress()
                                 BadgedBox(
                                     badge = {
-                                        AnimatedVisibility(
+                                        androidx.compose.animation.AnimatedVisibility(
                                             visible = activeAlerts.isNotEmpty(),
                                             enter = scaleIn(
                                                 animationSpec = spring(dampingRatio = 0.55f, stiffness = 460f)

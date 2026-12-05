@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -114,7 +115,7 @@ import kotlin.math.roundToLong
 
 object AgroMotionTokens {
     val SilkEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
-    val QuarticOutEasing: (Float) -> Float = { t -> 1f - (1f - t).pow(4) }
+    val QuarticOutEasing = Easing { t -> 1f - (1f - t).pow(4) }
     val PillSpring = spring<Dp>(dampingRatio = 0.80f, stiffness = 420f)
     val PopSpring = spring<Float>(dampingRatio = 0.62f, stiffness = 460f)
 }
@@ -134,7 +135,7 @@ fun AnimatedRupiahText(
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 550) { t -> 1f - (1f - t).pow(4) }
+            animationSpec = tween(durationMillis = 550, easing = AgroMotionTokens.QuarticOutEasing)
         )
         fromValue = targetValue
     }
@@ -167,7 +168,7 @@ fun AnimatedCountText(
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 550) { t -> 1f - (1f - t).pow(4) }
+            animationSpec = tween(durationMillis = 550, easing = AgroMotionTokens.QuarticOutEasing)
         )
         fromValue = targetValue
     }
