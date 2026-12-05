@@ -4,11 +4,16 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+    <!-- Atap gudang -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M11.3,18.0 C7.3,18.0 6.0,14.5 7.3,10.2 C8.6,6.0 13.4,5.4 17.6,4.5 C17.1,8.7 16.2,13.4 13.6,16.0 C12.8,16.8 12.1,18.0 11.3,18.0 Z M6.2,18.9 C6.2,16.1 8.2,13.8 11.1,12.8 C12.9,12.1 14.2,10.8 15.5,9.3"
-        android:strokeWidth="1.6"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:pathData="M12,3 L2,8.5 L2,10.2 L22,10.2 L22,8.5 Z" />
+    <!-- Dinding kiri & kanan gudang -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M3.8,11 L6.6,11 L6.6,21 L3.8,21 Z M17.4,11 L20.2,11 L20.2,21 L17.4,21 Z" />
+    <!-- Tumpukan peti stok di dalam gudang -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M10.4,12.2 L13.6,12.2 L13.6,15.4 L10.4,15.4 Z M8.2,16.6 L11.5,16.6 L11.5,21 L8.2,21 Z M12.5,16.6 L15.8,16.6 L15.8,21 L12.5,21 Z" />
 </vector>

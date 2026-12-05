@@ -121,6 +121,7 @@ fun AgroLestariApp(vm: AgroViewModel = viewModel()) {
     val autoBackupOn by vm.autoBackupOn.collectAsState()
     val lastBackupTs by vm.lastBackupTs.collectAsState()
     val notifDeviceOn by vm.notifDeviceOn.collectAsState()
+    val notifIntervalMin by vm.notifIntervalMin.collectAsState()
     val snoozeMap by vm.snoozeMap.collectAsState()
     val activeAlerts by vm.activeAlerts.collectAsState()
 
@@ -140,6 +141,15 @@ fun AgroLestariApp(vm: AgroViewModel = viewModel()) {
     }
 
     LaunchedEffect(Unit) {
+        if (notifDeviceOn && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
         vm.toastEvent.collect { message ->
             snackbarHostState.showSnackbar(message)
         }
@@ -382,7 +392,7 @@ fun AgroLestariApp(vm: AgroViewModel = viewModel()) {
     if (showReminderDialog) {
         ReminderFormDialog(
             onDismiss = { showReminderDialog = false },
-            onSave = { vm.addReminder(it) }
+            onSave = { text, delayMin -> vm.addReminder(text, delayMin) }
         )
     }
 
@@ -391,6 +401,7 @@ fun AgroLestariApp(vm: AgroViewModel = viewModel()) {
             products = products,
             snoozeMap = snoozeMap,
             deviceNotifEnabled = notifDeviceOn,
+            notifIntervalMin = notifIntervalMin,
             onToggleDeviceNotif = { enabled ->
                 if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     val granted = ContextCompat.checkSelfPermission(
@@ -404,6 +415,16 @@ fun AgroLestariApp(vm: AgroViewModel = viewModel()) {
                     }
                 } else {
                     vm.setDeviceNotifEnabled(enabled)
+                }
+            },
+            onChangeIntervalMin = { vm.setNotifIntervalMinutes(it) },
+            onSendTestNotif = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    vm.sendTestDeviceNotification()
                 }
             },
             onSnooze = { vm.snoozeProductAlert(it) },

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronsUpDown, Search } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAndroidBack } from '@/src/hooks/useAndroidBack';
@@ -98,95 +99,72 @@ export const SelectSheet: React.FC<SelectSheetProps> = ({
     setOpen(false);
   };
 
-  return (
-    <>
-      <motion.button
-        id={id}
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        whileTap={{ scale: 0.98 }}
-        transition={{ type: 'spring', stiffness: 520, damping: 28 }}
-        onClick={() => setOpen(true)}
-        className={`ag-trigger w-full min-h-[44px] ${className}`}
-      >
-        {selectedOption?.sku ? (
-          <span className="ag-label ag-lf">
-            <span className="ag-sku">{selectedOption.sku}</span>
-            <i className="ag-vsep" />
-            <span className="ag-nm">{selectedOption.name || selectedOption.label}</span>
-          </span>
-        ) : (
-          <span className={`ag-label ${value ? '' : 'ag-ph'}`}>
-            {selectedOption ? selectedOption.label : placeholder}
-          </span>
-        )}
-        <ChevronsUpDown className="w-4 h-4 ag-chev" />
-      </motion.button>
-
-      <AnimatePresence>
-        {open && (
+  const sheetPortal = (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="select-sheet-ov"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+          className="ag-ov on"
+          role="dialog"
+          aria-modal="true"
+          aria-label={label}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (e.target === e.currentTarget) setOpen(false);
+          }}
+        >
           <motion.div
-            key="select-sheet-ov"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="ag-ov on"
-            role="dialog"
-            aria-modal="true"
-            aria-label={label}
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setOpen(false);
-            }}
+            key="select-sheet-pn"
+            initial={{ opacity: 0, y: 48, scale: 0.97 }}
+            animate={{ opacity: 1, y: dragY, scale: 1 }}
+            exit={{ opacity: 0, y: 48, scale: 0.97 }}
+            transition={
+              startYRef.current != null
+                ? { duration: 0 }
+                : { type: 'spring', stiffness: 420, damping: 32, mass: 0.85 }
+            }
+            onClick={(e) => e.stopPropagation()}
+            className="ag-sheet"
           >
-            <motion.div
-              key="select-sheet-pn"
-              initial={{ opacity: 0, y: 48, scale: 0.97 }}
-              animate={{ opacity: 1, y: dragY, scale: 1 }}
-              exit={{ opacity: 0, y: 48, scale: 0.97 }}
-              transition={
-                startYRef.current != null
-                  ? { duration: 0 }
-                  : { type: 'spring', stiffness: 420, damping: 32, mass: 0.85 }
-              }
-              className="ag-sheet"
+            <div
+              onPointerDown={(e) => {
+                if (window.innerWidth >= 640 || (e.target as HTMLElement).closest('.ag-x')) return;
+                startYRef.current = e.clientY;
+                setDragY(0);
+              }}
+              onPointerMove={(e) => {
+                if (startYRef.current == null) return;
+                setDragY(Math.max(0, e.clientY - startYRef.current));
+              }}
+              onPointerUp={() => {
+                if (startYRef.current == null) return;
+                startYRef.current = null;
+                if (dragY > 90) setOpen(false);
+                else setDragY(0);
+              }}
+              onPointerCancel={() => {
+                startYRef.current = null;
+                setDragY(0);
+              }}
             >
-              <div
-                onPointerDown={(e) => {
-                  if (window.innerWidth >= 640 || (e.target as HTMLElement).closest('.ag-x')) return;
-                  startYRef.current = e.clientY;
-                  setDragY(0);
-                }}
-                onPointerMove={(e) => {
-                  if (startYRef.current == null) return;
-                  setDragY(Math.max(0, e.clientY - startYRef.current));
-                }}
-                onPointerUp={() => {
-                  if (startYRef.current == null) return;
-                  startYRef.current = null;
-                  if (dragY > 90) setOpen(false);
-                  else setDragY(0);
-                }}
-                onPointerCancel={() => {
-                  startYRef.current = null;
-                  setDragY(0);
-                }}
-              >
-                <div className="ag-grab" />
-                <div className="ag-head">
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.92 }}
-                    className="ag-x"
-                    onClick={() => setOpen(false)}
-                  >
-                    Tutup
-                  </motion.button>
-                  <h3>{label}</h3>
-                  <span style={{ minWidth: 52 }} />
-                </div>
+              <div className="ag-grab" />
+              <div className="ag-head">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.92 }}
+                  className="ag-x"
+                  onClick={() => setOpen(false)}
+                >
+                  Tutup
+                </motion.button>
+                <h3>{label}</h3>
+                <span style={{ minWidth: 52 }} />
               </div>
+            </div>
 
             {showSearch && (
               <div className="ag-search">
@@ -214,7 +192,10 @@ export const SelectSheet: React.FC<SelectSheetProps> = ({
                         role="option"
                         aria-selected={isSelected}
                         whileTap={{ scale: 0.985 }}
-                        onClick={() => handlePick(o.value)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handlePick(o.value);
+                        }}
                         className={`ag-row ${isSelected ? 'sel' : ''} ${o.value === '' ? 'ph' : ''}`}
                       >
                         {o.sku ? (
@@ -258,7 +239,10 @@ export const SelectSheet: React.FC<SelectSheetProps> = ({
                         role="option"
                         aria-selected={isSelected}
                         whileTap={{ scale: 0.985 }}
-                        onClick={() => handlePick(o.value)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handlePick(o.value);
+                        }}
                         className={`ag-row cu ${isSelected ? 'sel' : ''}`}
                       >
                         <span className="flex-1 truncate">{o.label}</span>
@@ -278,10 +262,42 @@ export const SelectSheet: React.FC<SelectSheetProps> = ({
                 </div>
               )}
             </div>
-            </motion.div>
           </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
+  return (
+    <>
+      <motion.button
+        id={id}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        whileTap={{ scale: 0.98 }}
+        transition={{ type: 'spring', stiffness: 520, damping: 28 }}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen(true);
+        }}
+        className={`ag-trigger w-full min-h-[44px] ${className}`}
+      >
+        {selectedOption?.sku ? (
+          <span className="ag-label ag-lf">
+            <span className="ag-sku">{selectedOption.sku}</span>
+            <i className="ag-vsep" />
+            <span className="ag-nm">{selectedOption.name || selectedOption.label}</span>
+          </span>
+        ) : (
+          <span className={`ag-label ${value ? '' : 'ag-ph'}`}>
+            {selectedOption ? selectedOption.label : placeholder}
+          </span>
         )}
-      </AnimatePresence>
+        <ChevronsUpDown className="w-4 h-4 ag-chev" />
+      </motion.button>
+
+      {typeof document !== 'undefined' ? createPortal(sheetPortal, document.body) : sheetPortal}
     </>
   );
 };

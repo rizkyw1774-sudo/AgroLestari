@@ -22,8 +22,8 @@ export async function showDeviceNotification(
         await reg.showNotification(title, {
           body,
           tag: 'agro-stock',
-          icon: '/pwa-192x192.png',
-          badge: '/pwa-192x192.png',
+          icon: '/notif-warehouse.svg',
+          badge: '/notif-warehouse.svg',
         });
         return;
       }
@@ -36,7 +36,7 @@ export async function showDeviceNotification(
     const n = new Notification(title, {
       body,
       tag: 'agro-stock',
-      icon: '/pwa-192x192.png',
+      icon: '/notif-warehouse.svg',
     });
     n.onclick = () => {
       window.focus();

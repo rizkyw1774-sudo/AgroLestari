@@ -15,6 +15,7 @@ import com.agrolestari.gudang.data.model.SyncReminderEntity
 import com.agrolestari.gudang.util.AgroBackupSerializer
 import com.agrolestari.gudang.util.AgroFormatters
 import com.agrolestari.gudang.util.StockNotificationHelper
+import com.agrolestari.gudang.worker.StockAlertScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,6 +77,9 @@ class AgroViewModel(application: Application) : AndroidViewModel(application) {
     private val _notifDeviceOn = MutableStateFlow(prefs.getBoolean("notif_dev", true))
     val notifDeviceOn = _notifDeviceOn.asStateFlow()
 
+    private val _notifIntervalMin = MutableStateFlow(prefs.getInt("notif_interval_min", 60))
+    val notifIntervalMin = _notifIntervalMin.asStateFlow()
+
     private val _snoozeMap = MutableStateFlow(loadSnoozeMap())
     val snoozeMap = _snoozeMap.asStateFlow()
 
@@ -91,6 +95,7 @@ class AgroViewModel(application: Application) : AndroidViewModel(application) {
     init {
         StockNotificationHelper.ensureChannel(application)
         checkAutoSnapshotDue()
+        StockAlertScheduler.syncPeriodicSchedule(application)
     }
 
     fun emitToast(message: String) {
@@ -358,22 +363,35 @@ class AgroViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun addReminder(text: String) {
+    fun addReminder(text: String, remindInMinutes: Int? = null) {
         viewModelScope.launch(Dispatchers.IO) {
-            db.reminderDao().insert(SyncReminderEntity(AgroFormatters.generateId("rem"), text.trim(), false))
-            emitToast("Catatan pengingat ditambahkan")
+            val clean = text.trim()
+            if (clean.isEmpty()) return@launch
+            val id = AgroFormatters.generateId("rem")
+            db.reminderDao().insert(SyncReminderEntity(id, clean, false))
+            if (remindInMinutes != null && remindInMinutes > 0) {
+                StockAlertScheduler.scheduleCustomReminder(getApplication(), id, clean, remindInMinutes)
+                emitToast("Catatan & pengingat notifikasi HP dijadwalkan")
+            } else {
+                emitToast("Catatan pengingat ditambahkan")
+            }
         }
     }
 
     fun toggleReminder(item: SyncReminderEntity) {
         viewModelScope.launch(Dispatchers.IO) {
-            db.reminderDao().update(item.copy(done = !item.done))
+            val nextDone = !item.done
+            db.reminderDao().update(item.copy(done = nextDone))
+            if (nextDone) {
+                StockAlertScheduler.cancelCustomReminder(getApplication(), item.id)
+            }
         }
     }
 
     fun deleteReminder(id: String) {
         viewModelScope.launch(Dispatchers.IO) {
             db.reminderDao().deleteById(id)
+            StockAlertScheduler.cancelCustomReminder(getApplication(), id)
         }
     }
 
@@ -394,6 +412,29 @@ class AgroViewModel(application: Application) : AndroidViewModel(application) {
     fun setDeviceNotifEnabled(enabled: Boolean) {
         _notifDeviceOn.value = enabled
         prefs.edit().putBoolean("notif_dev", enabled).apply()
+        StockAlertScheduler.syncPeriodicSchedule(getApplication())
+        if (enabled && StockNotificationHelper.hasNotificationPermission(getApplication())) {
+            StockNotificationHelper.showTestNotification(
+                getApplication(),
+                activeAlerts.value.size,
+                reminders.value.count { !it.done }
+            )
+        }
+    }
+
+    fun setNotifIntervalMinutes(minutes: Int) {
+        _notifIntervalMin.value = minutes
+        prefs.edit().putInt("notif_interval_min", minutes).apply()
+        StockAlertScheduler.syncPeriodicSchedule(getApplication())
+    }
+
+    fun sendTestDeviceNotification() {
+        StockNotificationHelper.showTestNotification(
+            getApplication(),
+            activeAlerts.value.size,
+            reminders.value.count { !it.done }
+        )
+        emitToast("Notifikasi uji dikirim ke bilah notifikasi HP")
     }
 
     fun setAutoBackupEnabled(enabled: Boolean) {

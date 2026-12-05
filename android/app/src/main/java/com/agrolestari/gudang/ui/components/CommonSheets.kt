@@ -18,6 +18,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
@@ -50,6 +52,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,6 +68,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -156,7 +161,8 @@ fun OptionPickerSheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color.White) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = Color.White) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -546,27 +552,67 @@ fun ProductFormDialog(
 }
 
 @Composable
-fun ReminderFormDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
+fun ReminderFormDialog(
+    onDismiss: () -> Unit,
+    onSave: (text: String, remindInMinutes: Int?) -> Unit
+) {
     var text by remember { mutableStateOf("") }
+    var remindDelayMin by remember { mutableStateOf<Int?>(60) }
+    val scheduleOptions = remember {
+        listOf(
+            null to "Tanpa Jadwal",
+            15 to "15 mnt",
+            60 to "1 jam",
+            180 to "3 jam",
+            1440 to "24 jam"
+        )
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Tambah Catatan Pengingat", fontWeight = FontWeight.ExtraBold) },
         text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                label = { Text("Isi catatan *") },
-                placeholder = { Text("Contoh: Update stok Benih Cabai di Shopee…") },
-                minLines = 3,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text("Isi catatan *") },
+                    placeholder = { Text("Contoh: Update stok Benih Cabai di Shopee…") },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    "Kirim pengingat ke notifikasi HP (aktif walau aplikasi ditutup):",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AgroSlate700
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    scheduleOptions.forEach { (mins, label) ->
+                        FilterChip(
+                            selected = remindDelayMin == mins,
+                            onClick = { remindDelayMin = mins },
+                            label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = AgroPrimaryContainer,
+                                selectedLabelColor = AgroPrimary
+                            )
+                        )
+                    }
+                }
+            }
         },
         confirmButton = {
             Button(
                 enabled = text.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(containerColor = AgroPrimary),
                 onClick = {
-                    onSave(text.trim())
+                    onSave(text.trim(), remindDelayMin)
                     onDismiss()
                 }
             ) {
@@ -585,7 +631,10 @@ fun NotificationBottomSheet(
     products: List<ProductEntity>,
     snoozeMap: Map<String, Long>,
     deviceNotifEnabled: Boolean,
+    notifIntervalMin: Int,
     onToggleDeviceNotif: (Boolean) -> Unit,
+    onChangeIntervalMin: (Int) -> Unit,
+    onSendTestNotif: () -> Unit,
     onSnooze: (String) -> Unit,
     onUnsnooze: (String) -> Unit,
     onRestock: (String) -> Unit,
@@ -597,8 +646,19 @@ fun NotificationBottomSheet(
     }
     val active = alerts.filter { (snoozeMap[it.id] ?: 0L) <= now }
     val snoozed = alerts.filter { (snoozeMap[it.id] ?: 0L) > now }
+    val intervalOptions = remember {
+        listOf(
+            0 to "Mati",
+            15 to "15 mnt",
+            30 to "30 mnt",
+            60 to "1 jam",
+            240 to "4 jam",
+            1440 to "Harian"
+        )
+    }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color.White) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = Color.White) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -606,7 +666,7 @@ fun NotificationBottomSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("Pengingat Stok Gudang", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate900)
+            Text("Pengingat Stok & Jadwal", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate900)
             Text(
                 if (alerts.isEmpty()) "Semua stok aman."
                 else "${active.size} barang perlu dipesan" + if (snoozed.isNotEmpty()) " · ${snoozed.size} ditunda" else "",
@@ -619,22 +679,59 @@ fun NotificationBottomSheet(
                 border = BorderStroke(1.dp, AgroOutline),
                 color = Color(0xFFF8FAFC)
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Notifikasi Android", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text("Tampilkan notifikasi sistem saat stok menipis atau habis.", fontSize = 12.sp, color = AgroSlate500)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Notifikasi Latar Belakang", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text("Kirim pengingat ke bilah notifikasi HP walau aplikasi belum dibuka.", fontSize = 12.sp, color = AgroSlate500)
+                        }
+                        Switch(
+                            checked = deviceNotifEnabled,
+                            onCheckedChange = onToggleDeviceNotif,
+                            colors = SwitchDefaults.colors(checkedTrackColor = AgroPrimary)
+                        )
                     }
-                    Switch(
-                        checked = deviceNotifEnabled,
-                        onCheckedChange = onToggleDeviceNotif,
-                        colors = SwitchDefaults.colors(checkedTrackColor = AgroPrimary)
-                    )
+
+                    if (deviceNotifEnabled) {
+                        Text("Frekuensi Cek Otomatis:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AgroSlate700)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            intervalOptions.forEach { (mins, label) ->
+                                FilterChip(
+                                    selected = notifIntervalMin == mins,
+                                    onClick = { onChangeIntervalMin(mins) },
+                                    label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = AgroPrimaryContainer,
+                                        selectedLabelColor = AgroPrimary
+                                    )
+                                )
+                            }
+                        }
+
+                        OutlinedButton(
+                            onClick = onSendTestNotif,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.Notifications, contentDescription = null, modifier = Modifier.size(16.dp), tint = AgroPrimary)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Uji Notifikasi ke HP Sekarang", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AgroPrimary)
+                        }
+                    }
                 }
             }
 
@@ -816,7 +913,8 @@ fun TransferBottomSheet(
         parsedCatStatus = "Ditemukan ${ops.size} barang siap disinkronkan."
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color.White) {
+    val transferSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = transferSheetState, containerColor = Color.White) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

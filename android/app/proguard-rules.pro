@@ -10,7 +10,10 @@
     <init>(android.app.Application);
 }
 
-# Preserve Compose & Kotlin runtime metadata / attributes
+# Preserve WorkManager workers and BootReceiver for background notifications
+-keep class com.agrolestari.gudang.worker.** { *; }
+
+# Kotlin & Annotation attributes
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 -keepnames class kotlinx.coroutines.internal.MainDispatcherFactory {}
 -keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}

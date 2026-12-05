@@ -42,9 +42,22 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [location, setLocation] = useState('');
 
   useAndroidBack(open, onClose);
+  const wasOpenRef = React.useRef(false);
+  const lastEditIdRef = React.useRef<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      wasOpenRef.current = false;
+      lastEditIdRef.current = null;
+      return;
+    }
+    const editId = editingProduct?.id ?? null;
+    if (wasOpenRef.current && lastEditIdRef.current === editId) {
+      return;
+    }
+    wasOpenRef.current = true;
+    lastEditIdRef.current = editId;
+
     if (editingProduct) {
       setSku(editingProduct.sku);
       setSkuIsAuto(false);
@@ -78,7 +91,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.ag-ov.on')) {
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
