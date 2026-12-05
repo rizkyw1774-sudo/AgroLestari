@@ -34,6 +34,19 @@ enum class KatalogStatusFilter {
     SEMUA, PERLU_RESTOK, AMAN, MENIPIS, HABIS
 }
 
+enum class AgroToastType {
+    SUCCESS, ERROR, WARNING
+}
+
+data class AgroToastData(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val message: String,
+    val type: AgroToastType = AgroToastType.SUCCESS,
+    val subtitle: String? = null,
+    val actionLabel: String? = null,
+    val actionProductId: String? = null
+)
+
 class AgroViewModel(application: Application) : AndroidViewModel(application) {
     private val db = AgroDatabase.getInstance(application)
     private val prefs = application.getSharedPreferences("agro_lestari_prefs", Context.MODE_PRIVATE)
@@ -83,7 +96,7 @@ class AgroViewModel(application: Application) : AndroidViewModel(application) {
     private val _snoozeMap = MutableStateFlow(loadSnoozeMap())
     val snoozeMap = _snoozeMap.asStateFlow()
 
-    private val _toastEvent = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    private val _toastEvent = MutableSharedFlow<AgroToastData>(extraBufferCapacity = 8)
     val toastEvent = _toastEvent.asSharedFlow()
 
     val activeAlerts: StateFlow<List<ProductEntity>> = combine(products, _snoozeMap) { list, snz ->
@@ -98,8 +111,22 @@ class AgroViewModel(application: Application) : AndroidViewModel(application) {
         StockAlertScheduler.syncPeriodicSchedule(application)
     }
 
-    fun emitToast(message: String) {
-        _toastEvent.tryEmit(message)
+    fun emitToast(
+        message: String,
+        type: AgroToastType = AgroToastType.SUCCESS,
+        subtitle: String? = null,
+        actionLabel: String? = null,
+        actionProductId: String? = null
+    ) {
+        _toastEvent.tryEmit(
+            AgroToastData(
+                message = message,
+                type = type,
+                subtitle = subtitle,
+                actionLabel = actionLabel,
+                actionProductId = actionProductId
+            )
+        )
     }
 
     fun navigateTab(tab: AgroTab) {
@@ -144,13 +171,13 @@ class AgroViewModel(application: Application) : AndroidViewModel(application) {
             val cleanSku = sku.trim().uppercase()
             val cleanName = name.trim()
             if (cleanSku.isEmpty() || cleanName.isEmpty()) {
-                emitToast("Kode SKU dan Nama Barang wajib diisi")
+                emitToast("Kode SKU dan Nama Barang wajib diisi", AgroToastType.ERROR)
                 return@launch
             }
             val currentList = db.productDao().getAllOnce()
             val dup = currentList.any { it.sku.equals(cleanSku, ignoreCase = true) && it.id != existingId }
             if (dup) {
-                emitToast("Kode SKU \"$cleanSku\" sudah dipakai barang lain")
+                emitToast("Kode SKU \"$cleanSku\" sudah dipakai barang lain", AgroToastType.ERROR)
                 return@launch
             }
 
@@ -213,16 +240,19 @@ class AgroViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             val target = db.productDao().getById(productId)
             if (target == null) {
-                emitToast("Pilih barang terlebih dahulu")
+                emitToast("Pilih barang terlebih dahulu", AgroToastType.ERROR)
                 return@launch
             }
             val cleanQty = (qty * 1000.0).roundToLong() / 1000.0
             if (cleanQty <= 0.0) {
-                emitToast("Jumlah barang harus lebih dari 0")
+                emitToast("Jumlah barang harus lebih dari 0", AgroToastType.ERROR)
                 return@launch
             }
             if (mode == "KELUAR" && cleanQty > target.stock) {
-                emitToast("Stok tidak cukup! Sisa ${target.name} hanya ${AgroFormatters.formatNumber(target.stock)} ${target.unit}")
+                emitToast(
+                    "Stok tidak cukup! Sisa ${target.name} hanya ${AgroFormatters.formatNumber(target.stock)} ${target.unit}",
+                    AgroToastType.ERROR
+                )
                 return@launch
             }
 
@@ -276,16 +306,29 @@ class AgroViewModel(application: Application) : AndroidViewModel(application) {
                 )
             )
 
-            if (newStock <= target.minStock && _notifDeviceOn.value) {
-                val statusWord = if (newStock <= 0.0) "habis" else "menipis"
-                StockNotificationHelper.showLowStockNotification(
-                    getApplication(),
-                    "Stok $statusWord: ${target.name}",
-                    "Sisa ${AgroFormatters.formatNumber(newStock)} ${target.unit} · min ${AgroFormatters.formatNumber(target.minStock)} ${target.unit}"
+            if (newStock <= target.minStock) {
+                if (_notifDeviceOn.value) {
+                    val statusWord = if (newStock <= 0.0) "habis" else "menipis"
+                    StockNotificationHelper.showLowStockNotification(
+                        getApplication(),
+                        "Stok $statusWord: ${target.name}",
+                        "Sisa ${AgroFormatters.formatNumber(newStock)} ${target.unit} · min ${AgroFormatters.formatNumber(target.minStock)} ${target.unit}"
+                    )
+                }
+                emitToast(
+                    message = "Stok ${if (newStock <= 0.0) "Habis" else "Menipis"}: ${target.name}",
+                    type = AgroToastType.WARNING,
+                    subtitle = "Sisa ${AgroFormatters.formatNumber(newStock)} ${target.unit} (batas min ${AgroFormatters.formatNumber(target.minStock)})",
+                    actionLabel = "Restok",
+                    actionProductId = target.id
+                )
+            } else {
+                emitToast(
+                    message = "Stok ${if (mode == "MASUK") "Masuk" else "Keluar"} disimpan",
+                    type = AgroToastType.SUCCESS,
+                    subtitle = "${target.name} · Sisa ${AgroFormatters.formatNumber(newStock)} ${target.unit}"
                 )
             }
-
-            emitToast("Stok ${if (mode == "MASUK") "Masuk" else "Keluar"} disimpan: ${target.name}")
             onSuccess()
         }
     }
@@ -473,7 +516,7 @@ class AgroViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             val parsed = AgroBackupSerializer.parseJson(rawJson)
             if (parsed == null) {
-                emitToast("Format file backup tidak valid", )
+                emitToast("Format file backup tidak valid", AgroToastType.ERROR)
                 return@launch
             }
             createSnapshot("safety", notifyUser = false)

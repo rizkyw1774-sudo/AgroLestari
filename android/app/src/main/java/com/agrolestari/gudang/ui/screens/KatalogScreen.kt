@@ -1,8 +1,13 @@
 package com.agrolestari.gudang.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,20 +26,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,10 +51,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,16 +63,19 @@ import com.agrolestari.gudang.data.model.ProductEntity
 import com.agrolestari.gudang.data.model.StockStatus
 import com.agrolestari.gudang.ui.components.OptionPickerSheet
 import com.agrolestari.gudang.ui.components.PickerOption
+import com.agrolestari.gudang.ui.components.rememberSpringPress
 import com.agrolestari.gudang.ui.theme.AgroAmber
 import com.agrolestari.gudang.ui.theme.AgroAmberBg
+import com.agrolestari.gudang.ui.theme.AgroAmberBorder
 import com.agrolestari.gudang.ui.theme.AgroEmerald
 import com.agrolestari.gudang.ui.theme.AgroEmeraldBg
 import com.agrolestari.gudang.ui.theme.AgroEmeraldBorder
 import com.agrolestari.gudang.ui.theme.AgroOutline
 import com.agrolestari.gudang.ui.theme.AgroPrimary
-import com.agrolestari.gudang.ui.theme.AgroPrimaryContainer
+import com.agrolestari.gudang.ui.theme.AgroPrimaryMid
 import com.agrolestari.gudang.ui.theme.AgroRed
 import com.agrolestari.gudang.ui.theme.AgroRedBg
+import com.agrolestari.gudang.ui.theme.AgroRedBorder
 import com.agrolestari.gudang.ui.theme.AgroSlate500
 import com.agrolestari.gudang.ui.theme.AgroSlate700
 import com.agrolestari.gudang.ui.theme.AgroSlate900
@@ -88,125 +98,267 @@ fun KatalogScreen(
     onDeleteProduct: (ProductEntity) -> Unit,
     onQuickTransaction: (String, String) -> Unit
 ) {
-    var showStatusSheet by remember { mutableStateOf(false) }
-    var deleteCandidate by remember { mutableStateOf<ProductEntity?>(null) }
+    var pendingDelete by remember { mutableStateOf<ProductEntity?>(null) }
+    var showStatusPicker by remember { mutableStateOf(false) }
 
     val filtered = remember(products, searchQuery, selectedCategory, selectedStatus) {
         val q = searchQuery.trim().lowercase()
         products.filter { p ->
-            val matchQuery = q.isEmpty() ||
+            val st = AgroFormatters.getStockStatus(p)
+            val matchSearch = q.isEmpty() ||
                 p.name.lowercase().contains(q) ||
                 p.sku.lowercase().contains(q) ||
-                p.location.lowercase().contains(q)
-            val matchCat = selectedCategory == "SEMUA" || p.category.equals(selectedCategory, ignoreCase = true)
-            val st = AgroFormatters.getStockStatus(p)
+                p.category.lowercase().contains(q)
+            val matchCat = selectedCategory == "SEMUA" || p.category == selectedCategory
             val matchStatus = when (selectedStatus) {
                 KatalogStatusFilter.SEMUA -> true
-                KatalogStatusFilter.PERLU_RESTOK -> st == StockStatus.MENIPIS || st == StockStatus.HABIS
+                KatalogStatusFilter.PERLU_RESTOK -> p.stock <= p.minStock
                 KatalogStatusFilter.AMAN -> st == StockStatus.AMAN
                 KatalogStatusFilter.MENIPIS -> st == StockStatus.MENIPIS
                 KatalogStatusFilter.HABIS -> st == StockStatus.HABIS
             }
-            matchQuery && matchCat && matchStatus
-        }.sortedBy { it.name.lowercase() }
+            matchSearch && matchCat && matchStatus
+        }
     }
 
-    val statusLabel = when (selectedStatus) {
-        KatalogStatusFilter.SEMUA -> "Semua Status"
-        KatalogStatusFilter.PERLU_RESTOK -> "Perlu Restok"
-        KatalogStatusFilter.AMAN -> "Stok Aman"
-        KatalogStatusFilter.MENIPIS -> "Stok Menipis"
-        KatalogStatusFilter.HABIS -> "Stok Habis"
+    val statusLabel = remember(selectedStatus) {
+        when (selectedStatus) {
+            KatalogStatusFilter.SEMUA -> "Semua Status Stok"
+            KatalogStatusFilter.PERLU_RESTOK -> "Perlu Restok (Menipis & Habis)"
+            KatalogStatusFilter.AMAN -> "Stok Aman"
+            KatalogStatusFilter.MENIPIS -> "Stok Menipis"
+            KatalogStatusFilter.HABIS -> "Stok Habis"
+        }
     }
+
+    val hasActiveFilters = searchQuery.isNotBlank() ||
+        selectedCategory != "SEMUA" ||
+        selectedStatus != KatalogStatusFilter.SEMUA
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val isTwoCol = maxWidth >= 600.dp
+        val widthDp = maxWidth
+        val isWideTable = widthDp >= 640.dp
 
-        Column(modifier = Modifier.fillMaxSize()) {
-            Surface(color = Color.White, shadowElevation = 1.dp) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = if (isTwoCol) 20.dp else 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = if (isWideTable) 20.dp else 14.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, AgroOutline),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = onSearchChange,
-                            placeholder = { Text("Cari nama, SKU, atau rak…", fontSize = 13.sp) },
-                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                            trailingIcon = {
-                                if (searchQuery.isNotEmpty()) {
-                                    IconButton(onClick = { onSearchChange("") }) {
-                                        Icon(Icons.Default.Close, contentDescription = "Bersihkan")
-                                    }
+                        if (isWideTable) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                                    Text(
+                                        "Katalog & Master Barang Gudang",
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = AgroSlate900
+                                    )
+                                    Text(
+                                        "Kelola nama barang, kategori, satuan kemasan, dan harga modal/jual.",
+                                        fontSize = 12.5.sp,
+                                        color = AgroSlate500
+                                    )
                                 }
-                            },
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.weight(1f)
-                        )
-                        Button(
-                            onClick = onAddProduct,
-                            colors = ButtonDefaults.buttonColors(containerColor = AgroPrimary),
-                            shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = "Tambah Barang", modifier = Modifier.size(20.dp))
-                            if (isTwoCol) {
-                                Spacer(Modifier.width(6.dp))
-                                Text("Tambah", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                val (addSrc, addMod) = rememberSpringPress()
+                                Button(
+                                    onClick = onAddProduct,
+                                    interactionSource = addSrc,
+                                    modifier = addMod.height(42.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = AgroPrimaryMid)
+                                ) {
+                                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Tambah Barang Baru", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                }
+                            }
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(
+                                    "Katalog & Master Barang Gudang",
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = AgroSlate900
+                                )
+                                Text(
+                                    "Kelola nama barang, kategori, satuan kemasan, dan harga modal/jual.",
+                                    fontSize = 12.sp,
+                                    color = AgroSlate500
+                                )
+                                val (addSrc, addMod) = rememberSpringPress()
+                                Button(
+                                    onClick = onAddProduct,
+                                    interactionSource = addSrc,
+                                    modifier = addMod.fillMaxWidth().height(42.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = AgroPrimaryMid)
+                                ) {
+                                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Tambah Barang Baru", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                }
                             }
                         }
-                    }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        FilterChip(
-                            selected = selectedStatus != KatalogStatusFilter.SEMUA,
-                            onClick = { showStatusSheet = true },
-                            leadingIcon = { Icon(Icons.Default.FilterList, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                            label = { Text(statusLabel, fontSize = 12.sp) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = AgroPrimaryContainer,
-                                selectedLabelColor = AgroPrimary
-                            )
-                        )
-
-                        val catChips = remember(categories) { listOf("SEMUA") + categories }
-                        catChips.forEach { cat ->
-                            val active = selectedCategory == cat
-                            FilterChip(
-                                selected = active,
-                                onClick = { onCategoryChange(cat) },
-                                label = { Text(if (cat == "SEMUA") "Semua Kategori" else cat, fontSize = 12.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = AgroPrimaryContainer,
-                                    selectedLabelColor = AgroPrimary
+                        if (isWideTable) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                OutlinedTextField(
+                                    value = searchQuery,
+                                    onValueChange = onSearchChange,
+                                    placeholder = { Text("Cari nama barang, SKU, atau kategori…", fontSize = 13.sp) },
+                                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                    trailingIcon = {
+                                        if (searchQuery.isNotEmpty()) {
+                                            IconButton(onClick = { onSearchChange("") }) {
+                                                Icon(Icons.Default.Close, contentDescription = "Hapus pencarian", modifier = Modifier.size(16.dp))
+                                            }
+                                        }
+                                    },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        unfocusedContainerColor = Color(0xFFF8FAFC),
+                                        focusedContainerColor = Color.White,
+                                        unfocusedBorderColor = AgroOutline
+                                    ),
+                                    modifier = Modifier.weight(1.3f)
                                 )
-                            )
-                        }
-                    }
 
-                    if (searchQuery.isNotBlank() || selectedCategory != "SEMUA" || selectedStatus != KatalogStatusFilter.SEMUA) {
+                                StatusFilterTrigger(
+                                    label = statusLabel,
+                                    onClick = { showStatusPicker = true },
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = Color(0xFFF8FAFC),
+                                    border = BorderStroke(1.dp, AgroOutline),
+                                    modifier = Modifier.height(52.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            "Menampilkan ${filtered.size} barang",
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = AgroSlate700
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedTextField(
+                                    value = searchQuery,
+                                    onValueChange = onSearchChange,
+                                    placeholder = { Text("Cari nama barang, SKU, atau kategori…", fontSize = 13.sp) },
+                                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                    trailingIcon = {
+                                        if (searchQuery.isNotEmpty()) {
+                                            IconButton(onClick = { onSearchChange("") }) {
+                                                Icon(Icons.Default.Close, contentDescription = "Hapus pencarian", modifier = Modifier.size(16.dp))
+                                            }
+                                        }
+                                    },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        unfocusedContainerColor = Color(0xFFF8FAFC),
+                                        focusedContainerColor = Color.White,
+                                        unfocusedBorderColor = AgroOutline
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    StatusFilterTrigger(
+                                        label = statusLabel,
+                                        onClick = { showStatusPicker = true },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = Color(0xFFF8FAFC),
+                                        border = BorderStroke(1.dp, AgroOutline),
+                                        modifier = Modifier.height(52.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.padding(horizontal = 12.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                "${filtered.size} brg",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = AgroSlate700
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Menampilkan ${filtered.size} dari ${products.size} barang", fontSize = 12.sp, color = AgroSlate500)
-                            TextButton(onClick = onResetFilters, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                                Text("Reset Filter", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AgroPrimary)
+                            CategoryFilterPill(
+                                label = "Semua",
+                                selected = selectedCategory == "SEMUA",
+                                onClick = { onCategoryChange("SEMUA") }
+                            )
+                            categories.forEach { cat ->
+                                CategoryFilterPill(
+                                    label = cat,
+                                    selected = selectedCategory == cat,
+                                    onClick = { onCategoryChange(cat) }
+                                )
+                            }
+                            if (hasActiveFilters) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = AgroRedBg,
+                                    border = BorderStroke(1.dp, AgroRedBorder),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { onResetFilters() }
+                                ) {
+                                    Text(
+                                        "Reset Filter",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AgroRed,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -214,261 +366,475 @@ fun KatalogScreen(
             }
 
             if (filtered.isEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(32.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    androidx.compose.foundation.Image(
-                        painter = androidx.compose.ui.res.painterResource(com.agrolestari.gudang.R.drawable.ic_agro_brand),
-                        contentDescription = null,
-                        modifier = Modifier.size(56.dp)
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text("Barang tidak ditemukan", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = AgroSlate900)
-                    Spacer(Modifier.height(6.dp))
-                    Text("Coba ubah kata kunci pencarian atau reset filter kategori & status.", fontSize = 13.sp, color = AgroSlate500)
-                    Spacer(Modifier.height(14.dp))
-                    OutlinedButton(onClick = onResetFilters) {
-                        Text("Tampilkan Semua Barang")
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, AgroOutline),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(32.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                "Tidak ada barang yang cocok dengan filter.",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = AgroSlate700
+                            )
+                            OutlinedButton(onClick = onResetFilters, shape = RoundedCornerShape(10.dp)) {
+                                Text("Tampilkan Semua Barang", fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
                 }
-            } else if (isTwoCol) {
-                val rows = remember(filtered) { filtered.chunked(2) }
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(rows, key = { pair -> pair.joinToString("-") { it.id } }) { pair ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            KatalogProductCard(
-                                p = pair[0],
-                                modifier = Modifier.weight(1f),
-                                onQuickTransaction = onQuickTransaction,
-                                onEditProduct = onEditProduct,
-                                onRequestDelete = { deleteCandidate = pair[0] }
-                            )
-                            if (pair.size > 1) {
-                                KatalogProductCard(
-                                    p = pair[1],
-                                    modifier = Modifier.weight(1f),
-                                    onQuickTransaction = onQuickTransaction,
-                                    onEditProduct = onEditProduct,
-                                    onRequestDelete = { deleteCandidate = pair[1] }
+            } else if (isWideTable) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, AgroOutline),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Color(0xFFF8FAFC))
+                                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("BARANG & SKU", modifier = Modifier.weight(2.3f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500)
+                                Text("KATEGORI", modifier = Modifier.weight(1.1f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500)
+                                Text("HARGA MODAL", modifier = Modifier.weight(1.1f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
+                                Text("HARGA JUAL", modifier = Modifier.weight(1.1f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
+                                Text("STOK FISIK", modifier = Modifier.weight(1.05f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
+                                Text("STATUS", modifier = Modifier.weight(0.95f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.Center)
+                                Text("AKSI", modifier = Modifier.weight(1.75f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
+                            }
+                            HorizontalDivider(color = AgroOutline)
+
+                            filtered.forEachIndexed { idx, p ->
+                                KatalogTableRow(
+                                    product = p,
+                                    onQuickTransaction = { onQuickTransaction(p.id, "KELUAR") },
+                                    onEdit = { onEditProduct(p) },
+                                    onDelete = { pendingDelete = p }
                                 )
-                            } else {
-                                Spacer(Modifier.weight(1f))
+                                if (idx != filtered.lastIndex) {
+                                    HorizontalDivider(color = Color(0xFFF1F5F9))
+                                }
                             }
                         }
                     }
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(filtered, key = { it.id }) { p ->
-                        KatalogProductCard(
-                            p = p,
-                            modifier = Modifier.fillMaxWidth(),
-                            onQuickTransaction = onQuickTransaction,
-                            onEditProduct = onEditProduct,
-                            onRequestDelete = { deleteCandidate = p }
-                        )
-                    }
+                items(filtered, key = { it.id }) { p ->
+                    KatalogMobileCard(
+                        product = p,
+                        onQuickTransaction = { onQuickTransaction(p.id, "KELUAR") },
+                        onEdit = { onEditProduct(p) },
+                        onDelete = { pendingDelete = p }
+                    )
                 }
             }
+
+            item { Spacer(Modifier.height(16.dp)) }
         }
     }
 
-    if (showStatusSheet) {
+    if (showStatusPicker) {
         OptionPickerSheet(
             title = "Filter Status Stok",
-            searchable = false,
             options = listOf(
-                PickerOption(KatalogStatusFilter.SEMUA.name, "Semua Status"),
+                PickerOption(KatalogStatusFilter.SEMUA.name, "Semua Status Stok"),
                 PickerOption(KatalogStatusFilter.PERLU_RESTOK.name, "Perlu Restok (Menipis & Habis)"),
                 PickerOption(KatalogStatusFilter.AMAN.name, "Stok Aman"),
                 PickerOption(KatalogStatusFilter.MENIPIS.name, "Stok Menipis"),
                 PickerOption(KatalogStatusFilter.HABIS.name, "Stok Habis")
             ),
             selectedValue = selectedStatus.name,
-            onSelect = { onStatusChange(KatalogStatusFilter.valueOf(it)) },
-            onDismiss = { showStatusSheet = false }
+            searchable = false,
+            onSelect = { raw ->
+                KatalogStatusFilter.entries.firstOrNull { it.name == raw }?.let(onStatusChange)
+            },
+            onDismiss = { showStatusPicker = false }
         )
     }
 
-    val pendingDelete = deleteCandidate
-    if (pendingDelete != null) {
+    pendingDelete?.let { target ->
         AlertDialog(
-            onDismissRequest = { deleteCandidate = null },
+            onDismissRequest = { pendingDelete = null },
             title = { Text("Hapus Barang?", fontWeight = FontWeight.ExtraBold) },
-            text = {
-                Text("Barang \"${pendingDelete.name}\" (${pendingDelete.sku}) akan dihapus dari daftar katalog. Riwayat transaksi lama tetap tersimpan.")
-            },
+            text = { Text("Yakin menghapus \"${target.name}\" (${target.sku}) dari katalog gudang?") },
             confirmButton = {
                 Button(
                     colors = ButtonDefaults.buttonColors(containerColor = AgroRed),
                     onClick = {
-                        onDeleteProduct(pendingDelete)
-                        deleteCandidate = null
+                        onDeleteProduct(target)
+                        pendingDelete = null
                     }
                 ) {
-                    Text("Ya, Hapus")
+                    Text("Ya, Hapus", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { deleteCandidate = null }) { Text("Batal") }
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text("Batal")
+                }
             }
         )
     }
 }
 
 @Composable
-private fun KatalogProductCard(
-    p: ProductEntity,
-    modifier: Modifier = Modifier,
-    onQuickTransaction: (String, String) -> Unit,
-    onEditProduct: (ProductEntity) -> Unit,
-    onRequestDelete: () -> Unit
+private fun StatusFilterTrigger(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val status = AgroFormatters.getStockStatus(p)
-    val statusColor = when (status) {
-        StockStatus.HABIS -> AgroRed
-        StockStatus.MENIPIS -> AgroAmber
-        StockStatus.AMAN -> AgroEmerald
-    }
-    val statusBg = when (status) {
-        StockStatus.HABIS -> AgroRedBg
-        StockStatus.MENIPIS -> AgroAmberBg
-        StockStatus.AMAN -> AgroEmeraldBg
-    }
-
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = Color.White,
+        shape = RoundedCornerShape(12.dp),
+        color = Color(0xFFF8FAFC),
         border = BorderStroke(1.dp, AgroOutline),
         modifier = modifier
+            .height(52.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { onClick() }
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        color = AgroEmeraldBg,
-                        border = BorderStroke(1.dp, AgroEmeraldBorder),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text(
-                            p.sku,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AgroPrimary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
-                    Surface(color = Color(0xFFF1F5F9), shape = RoundedCornerShape(8.dp)) {
-                        Text(
-                            p.category,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = AgroSlate700,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
-                }
-                Surface(color = statusBg, shape = RoundedCornerShape(99.dp)) {
-                    Text(
-                        AgroFormatters.stockStatusLabel(p),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = statusColor,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
-                    )
-                }
-            }
-
             Text(
-                p.name,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.ExtraBold,
+                label,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
                 color = AgroSlate900,
-                maxLines = 2,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = AgroSlate500, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+@Composable
+private fun CategoryFilterPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val bg by animateColorAsState(
+        targetValue = if (selected) AgroPrimary else Color(0xFFF1F5F9),
+        animationSpec = tween(180),
+        label = "catPillBg"
+    )
+    val fg by animateColorAsState(
+        targetValue = if (selected) Color.White else AgroSlate700,
+        animationSpec = tween(180),
+        label = "catPillFg"
+    )
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = bg,
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable { onClick() }
+    ) {
+        Text(
+            label,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = fg,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+        )
+    }
+}
+
+@Composable
+private fun KatalogTableRow(
+    product: ProductEntity,
+    onQuickTransaction: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val status = AgroFormatters.getStockStatus(product)
+    val stockColor = when (status) {
+        StockStatus.HABIS -> AgroRed
+        StockStatus.MENIPIS -> AgroAmber
+        StockStatus.AMAN -> AgroSlate900
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(2.3f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                product.name,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = AgroSlate900,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-
-            if (p.location.isNotBlank()) {
-                Text("Lokasi: ${p.location}", fontSize = 12.sp, color = AgroSlate500, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text("Stok Tersedia", fontSize = 11.sp, color = AgroSlate500)
-                    Text(
-                        "${AgroFormatters.formatNumber(p.stock)} ${p.unit}",
-                        style = TextStyle(fontFeatureSettings = "tnum"),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = statusColor
-                    )
-                    Text("Min: ${AgroFormatters.formatNumber(p.minStock)} ${p.unit}", fontSize = 11.sp, color = AgroSlate500)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text("Modal: ${AgroFormatters.formatRupiah(p.cost)}", style = TextStyle(fontFeatureSettings = "tnum"), fontSize = 12.sp, color = AgroSlate700)
-                    Text(
-                        "Jual: ${AgroFormatters.formatRupiah(p.price)}",
-                        style = TextStyle(fontFeatureSettings = "tnum"),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = AgroPrimary
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = { onQuickTransaction(p.id, if (status == StockStatus.AMAN) "KELUAR" else "MASUK") },
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Default.SwapVert, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(if (status == StockStatus.AMAN) "Catat Stok" else "Restok", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-                OutlinedButton(
-                    onClick = { onEditProduct(p) },
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Icon(Icons.Default.Edit, contentDescription = "Edit", modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Edit", fontSize = 12.sp)
-                }
-                IconButton(onClick = onRequestDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = "Hapus", tint = AgroRed)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    product.sku,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    color = AgroSlate500
+                )
+                if (product.location.isNotBlank()) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Icon(Icons.Default.LocationOn, contentDescription = null, tint = AgroSlate500, modifier = Modifier.size(11.dp))
+                        Text(product.location, fontSize = 11.sp, color = AgroSlate500, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }
+
+        Box(modifier = Modifier.weight(1.1f)) {
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = Color(0xFFF1F5F9)
+            ) {
+                Text(
+                    product.category,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AgroSlate700,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+        }
+
+        Text(
+            AgroFormatters.formatRupiah(product.cost),
+            modifier = Modifier.weight(1.1f),
+            fontSize = 12.5.sp,
+            color = AgroSlate700,
+            textAlign = TextAlign.End
+        )
+
+        Text(
+            AgroFormatters.formatRupiah(product.price),
+            modifier = Modifier.weight(1.1f),
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = AgroSlate900,
+            textAlign = TextAlign.End
+        )
+
+        Column(modifier = Modifier.weight(1.05f), horizontalAlignment = Alignment.End) {
+            Text(
+                "${AgroFormatters.formatNumber(product.stock)} ${product.unit}",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = stockColor
+            )
+            Text(
+                "Min: ${AgroFormatters.formatNumber(product.minStock)}",
+                fontSize = 10.5.sp,
+                color = AgroSlate500
+            )
+        }
+
+        Box(modifier = Modifier.weight(0.95f), contentAlignment = Alignment.Center) {
+            StockStatusBadge(status)
+        }
+
+        Row(
+            modifier = Modifier.weight(1.75f),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val (trxSrc, trxMod) = rememberSpringPress()
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = AgroEmeraldBg,
+                border = BorderStroke(1.dp, AgroEmeraldBorder),
+                modifier = trxMod
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(interactionSource = trxSrc, indication = null) { onQuickTransaction() }
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(Icons.Default.SwapVert, contentDescription = null, tint = AgroPrimary, modifier = Modifier.size(13.dp))
+                    Text("Catat Stok", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AgroPrimary)
+                }
+            }
+            IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Default.Edit, contentDescription = "Edit barang", tint = AgroSlate700, modifier = Modifier.size(16.dp))
+            }
+            IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Default.DeleteOutline, contentDescription = "Hapus barang", tint = AgroRed, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun KatalogMobileCard(
+    product: ProductEntity,
+    onQuickTransaction: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val status = AgroFormatters.getStockStatus(product)
+    val stockColor = when (status) {
+        StockStatus.HABIS -> AgroRed
+        StockStatus.MENIPIS -> AgroAmber
+        StockStatus.AMAN -> AgroPrimary
+    }
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, AgroOutline),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(product.sku, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = AgroSlate500)
+                        Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFF1F5F9)) {
+                            Text(
+                                product.category,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = AgroSlate700,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                    Text(product.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AgroSlate900)
+                    if (product.location.isNotBlank()) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Icon(Icons.Default.LocationOn, contentDescription = null, tint = AgroSlate500, modifier = Modifier.size(12.dp))
+                            Text(product.location, fontSize = 11.5.sp, color = AgroSlate500)
+                        }
+                    }
+                }
+                StockStatusBadge(status)
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color(0xFFF8FAFC),
+                border = BorderStroke(1.dp, Color(0xFFF1F5F9))
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 10.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Modal", fontSize = 10.5.sp, color = AgroSlate500)
+                        Text(AgroFormatters.formatRupiah(product.cost), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AgroSlate700)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Jual", fontSize = 10.5.sp, color = AgroSlate500)
+                        Text(AgroFormatters.formatRupiah(product.price), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AgroSlate900)
+                    }
+                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                        Text("Stok (Min ${AgroFormatters.formatNumber(product.minStock)})", fontSize = 10.5.sp, color = AgroSlate500)
+                        Text(
+                            "${AgroFormatters.formatNumber(product.stock)} ${product.unit}",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = stockColor
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val (trxSrc, trxMod) = rememberSpringPress()
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = AgroEmeraldBg,
+                    border = BorderStroke(1.dp, AgroEmeraldBorder),
+                    modifier = trxMod
+                        .weight(1f)
+                        .height(38.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(interactionSource = trxSrc, indication = null) { onQuickTransaction() }
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(Icons.Default.SwapVert, contentDescription = null, tint = AgroPrimary, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text("Catat Stok", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = AgroPrimary)
+                    }
+                }
+                OutlinedButton(
+                    onClick = onEdit,
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    modifier = Modifier.height(38.dp)
+                ) {
+                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Edit", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = AgroRedBg,
+                    border = BorderStroke(1.dp, AgroRedBorder),
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { onDelete() }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.DeleteOutline, contentDescription = "Hapus", tint = AgroRed, modifier = Modifier.size(17.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StockStatusBadge(status: StockStatus) {
+    val (bg, border, fg) = when (status) {
+        StockStatus.AMAN -> Triple(AgroEmeraldBg, AgroEmeraldBorder, AgroEmerald)
+        StockStatus.MENIPIS -> Triple(AgroAmberBg, AgroAmberBorder, AgroAmber)
+        StockStatus.HABIS -> Triple(AgroRedBg, AgroRedBorder, AgroRed)
+    }
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = bg,
+        border = BorderStroke(1.dp, border)
+    ) {
+        Text(
+            status.label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = fg,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+        )
     }
 }
