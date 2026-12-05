@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,13 +27,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.NoteAdd
-import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.NorthEast
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SouthWest
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -73,6 +76,7 @@ import com.agrolestari.gudang.ui.theme.AgroEmeraldBg
 import com.agrolestari.gudang.ui.theme.AgroEmeraldBorder
 import com.agrolestari.gudang.ui.theme.AgroOutline
 import com.agrolestari.gudang.ui.theme.AgroPrimary
+import com.agrolestari.gudang.ui.theme.AgroPrimaryMid
 import com.agrolestari.gudang.ui.theme.AgroRed
 import com.agrolestari.gudang.ui.theme.AgroRedBg
 import com.agrolestari.gudang.ui.theme.AgroRedBorder
@@ -189,11 +193,17 @@ fun DashboardScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     kpiCards.chunked(kpiCols).forEach { rowCards ->
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Max),
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             rowCards.forEach { card ->
-                                Box(modifier = Modifier.weight(1f)) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                ) {
                                     card()
                                 }
                             }
@@ -208,23 +218,27 @@ fun DashboardScreen(
             item {
                 if (splitTwoCol) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.Top
                     ) {
-                        Box(modifier = Modifier.weight(2f)) {
-                            LowStockAlertsCard(
-                                lowStockList = lowStockList,
-                                onOpenKatalogRestock = onOpenKatalogRestock,
-                                onQuickRestock = onQuickRestock
-                            )
-                        }
-                        Box(modifier = Modifier.weight(1f)) {
-                            CategoryBreakdownCard(
-                                categoryBreakdown = categoryBreakdown,
-                                totalAssetCost = totalAssetCost
-                            )
-                        }
+                        LowStockAlertsCard(
+                            lowStockList = lowStockList,
+                            onOpenKatalogRestock = onOpenKatalogRestock,
+                            onQuickRestock = onQuickRestock,
+                            modifier = Modifier
+                                .weight(2f)
+                                .fillMaxHeight()
+                        )
+                        CategoryBreakdownCard(
+                            categoryBreakdown = categoryBreakdown,
+                            totalAssetCost = totalAssetCost,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
                     }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -244,24 +258,28 @@ fun DashboardScreen(
             item {
                 if (splitTwoCol) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.Top
                     ) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            SyncNotesCard(
-                                reminders = reminders,
-                                onAddReminderClick = onAddReminderClick,
-                                onToggleReminder = onToggleReminder,
-                                onDeleteReminder = onDeleteReminder
-                            )
-                        }
-                        Box(modifier = Modifier.weight(1f)) {
-                            RecentMutationsCard(
-                                recentTransactions = recentTransactions,
-                                onOpenAllTransactions = onOpenAllTransactions
-                            )
-                        }
+                        SyncNotesCard(
+                            reminders = reminders,
+                            onAddReminderClick = onAddReminderClick,
+                            onToggleReminder = onToggleReminder,
+                            onDeleteReminder = onDeleteReminder,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                        RecentMutationsCard(
+                            recentTransactions = recentTransactions,
+                            onOpenAllTransactions = onOpenAllTransactions,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
                     }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -295,30 +313,34 @@ private fun KpiMetricCard(
         shape = RoundedCornerShape(18.dp),
         color = Color.White,
         border = BorderStroke(1.dp, AgroOutline),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxSize()
     ) {
         Column(
             modifier = Modifier
+                .fillMaxSize()
                 .padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                label,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.4.sp,
-                color = AgroSlate500,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            valueContent()
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    label,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.4.sp,
+                    color = AgroSlate500,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                valueContent()
+            }
             Text(
                 footer,
                 fontSize = 12.sp,
                 fontWeight = if (footerHighlight) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (footerHighlight) AgroPrimary else AgroSlate500,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 8.dp)
             )
         }
     }
@@ -335,26 +357,30 @@ private fun KpiActiveItemsCard(
         shape = RoundedCornerShape(18.dp),
         color = Color.White,
         border = BorderStroke(1.dp, AgroOutline),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxSize()
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                "JENIS BARANG AKTIF",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.4.sp,
-                color = AgroSlate500,
-                maxLines = 1
-            )
-            AnimatedCountText(
-                targetValue = totalItems,
-                suffix = "Jenis Barang",
-                color = AgroSlate900,
-                fontSize = 23.sp
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "JENIS BARANG AKTIF",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.4.sp,
+                    color = AgroSlate500,
+                    maxLines = 2
+                )
+                AnimatedCountText(
+                    targetValue = totalItems,
+                    suffix = "Jenis Barang",
+                    color = AgroSlate900,
+                    fontSize = 23.sp
+                )
+            }
             if (lowStockCount > 0) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
@@ -415,13 +441,14 @@ private fun KpiActiveItemsCard(
 private fun LowStockAlertsCard(
     lowStockList: List<ProductEntity>,
     onOpenKatalogRestock: () -> Unit,
-    onQuickRestock: (String) -> Unit
+    onQuickRestock: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = Color.White,
         border = BorderStroke(1.dp, AgroOutline),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Column {
             Row(
@@ -501,7 +528,7 @@ private fun LowStockAlertsCard(
                     )
                 }
             } else {
-                val visible = lowStockList.take(6)
+                val visible = lowStockList.take(15)
                 visible.forEachIndexed { index, item ->
                     val isHabis = item.stock <= 0.0
                     Row(
@@ -581,6 +608,23 @@ private fun LowStockAlertsCard(
                         HorizontalDivider(color = Color(0xFFF1F5F9))
                     }
                 }
+                if (lowStockList.size > visible.size) {
+                    HorizontalDivider(color = Color(0xFFF1F5F9))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenKatalogRestock() }
+                            .padding(horizontal = 18.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            "+${lowStockList.size - visible.size} barang lainnya perlu restok · Lihat Semua →",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AgroPrimary
+                        )
+                    }
+                }
             }
         }
     }
@@ -589,13 +633,14 @@ private fun LowStockAlertsCard(
 @Composable
 private fun CategoryBreakdownCard(
     categoryBreakdown: List<CategoryBreakdown>,
-    totalAssetCost: Long
+    totalAssetCost: Long,
+    modifier: Modifier = Modifier
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = Color.White,
         border = BorderStroke(1.dp, AgroOutline),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Column {
             Row(
@@ -631,7 +676,7 @@ private fun CategoryBreakdownCard(
                         color = AgroSlate500
                     )
                 } else {
-                    categoryBreakdown.take(6).forEach { cb ->
+                    categoryBreakdown.forEach { cb ->
                         val ratio = if (totalAssetCost > 0L) {
                             (cb.totalValue.toFloat() / totalAssetCost.toFloat()).coerceIn(0f, 1f)
                         } else 0f
@@ -659,9 +704,9 @@ private fun CategoryBreakdownCard(
                             }
                             AnimatedProgressGauge(
                                 progress = ratio,
-                                color = AgroPrimary,
+                                color = AgroPrimaryMid,
                                 trackColor = Color(0xFFF1F5F9),
-                                height = 8.dp
+                                height = 10.dp
                             )
                         }
                     }
@@ -676,13 +721,14 @@ private fun SyncNotesCard(
     reminders: List<SyncReminderEntity>,
     onAddReminderClick: () -> Unit,
     onToggleReminder: (SyncReminderEntity) -> Unit,
-    onDeleteReminder: (String) -> Unit
+    onDeleteReminder: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = Color.White,
         border = BorderStroke(1.dp, AgroOutline),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Column {
             Row(
@@ -699,7 +745,7 @@ private fun SyncNotesCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        Icons.Default.NoteAdd,
+                        Icons.Default.Refresh,
                         contentDescription = null,
                         tint = AgroPrimary,
                         modifier = Modifier.size(18.dp)
@@ -725,18 +771,12 @@ private fun SyncNotesCard(
                         }
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(14.dp)
-                        )
                         Text(
-                            "Tambah Catatan",
+                            "+ Pengingat",
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
@@ -748,87 +788,98 @@ private fun SyncNotesCard(
 
             if (reminders.isEmpty()) {
                 Text(
-                    "Belum ada catatan pengingat.",
-                    fontSize = 13.sp,
+                    "Belum ada catatan pengingat sinkronisasi.",
+                    fontSize = 12.5.sp,
                     color = AgroSlate500,
                     modifier = Modifier.padding(24.dp)
                 )
             } else {
-                reminders.forEachIndexed { idx, rem ->
-                    val rowAlpha by animateFloatAsState(
-                        targetValue = if (rem.done) 0.58f else 1f,
-                        animationSpec = tween(200),
-                        label = "remAlpha"
-                    )
-                    val boxScale by animateFloatAsState(
-                        targetValue = if (rem.done) 1.04f else 1f,
-                        animationSpec = spring(dampingRatio = 0.55f, stiffness = 480f),
-                        label = "remCheckScale"
-                    )
-                    val boxBg by animateColorAsState(
-                        targetValue = if (rem.done) AgroPrimary else Color.White,
-                        animationSpec = tween(180),
-                        label = "remBoxBg"
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onToggleReminder(rem) }
-                            .padding(horizontal = 18.dp, vertical = 12.dp)
-                            .alpha(rowAlpha),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(22.dp)
-                                .graphicsLayer {
-                                    scaleX = boxScale
-                                    scaleY = boxScale
-                                }
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(boxBg)
-                                .border(
-                                    width = 1.5.dp,
-                                    color = if (rem.done) AgroPrimary else Color(0xFFCBD5E1),
-                                    shape = RoundedCornerShape(6.dp)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (rem.done) {
-                                Icon(
-                                    Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                            }
-                        }
-
-                        Text(
-                            rem.text,
-                            modifier = Modifier.weight(1f),
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = AgroSlate900,
-                            textDecoration = if (rem.done) TextDecoration.LineThrough else TextDecoration.None
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    reminders.forEach { rem ->
+                        val rowAlpha by animateFloatAsState(
+                            targetValue = if (rem.done) 0.65f else 1f,
+                            animationSpec = tween(200),
+                            label = "remAlpha"
+                        )
+                        val boxScale by animateFloatAsState(
+                            targetValue = if (rem.done) 1.04f else 1f,
+                            animationSpec = spring(dampingRatio = 0.55f, stiffness = 480f),
+                            label = "remCheckScale"
+                        )
+                        val boxBg by animateColorAsState(
+                            targetValue = if (rem.done) AgroPrimary else Color.White,
+                            animationSpec = tween(180),
+                            label = "remBoxBg"
                         )
 
-                        IconButton(
-                            onClick = { onDeleteReminder(rem.id) },
-                            modifier = Modifier.size(28.dp)
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (rem.done) Color(0xFFF8FAFC) else Color.White,
+                            border = BorderStroke(1.dp, AgroOutline),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .alpha(rowAlpha)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { onToggleReminder(rem) }
                         ) {
-                            Icon(
-                                Icons.Default.DeleteOutline,
-                                contentDescription = "Hapus catatan",
-                                tint = AgroSlate500,
-                                modifier = Modifier.size(17.dp)
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .graphicsLayer {
+                                            scaleX = boxScale
+                                            scaleY = boxScale
+                                        }
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(boxBg)
+                                        .border(
+                                            width = 1.5.dp,
+                                            color = if (rem.done) AgroPrimary else Color(0xFFCBD5E1),
+                                            shape = RoundedCornerShape(6.dp)
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (rem.done) {
+                                        Icon(
+                                            Icons.Default.Check,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                    }
+                                }
+
+                                Text(
+                                    rem.text,
+                                    modifier = Modifier.weight(1f),
+                                    fontSize = 13.5.sp,
+                                    fontWeight = if (rem.done) FontWeight.Normal else FontWeight.Medium,
+                                    color = if (rem.done) AgroSlate500 else AgroSlate900,
+                                    textDecoration = if (rem.done) TextDecoration.LineThrough else TextDecoration.None
+                                )
+
+                                IconButton(
+                                    onClick = { onDeleteReminder(rem.id) },
+                                    modifier = Modifier.size(30.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.DeleteOutline,
+                                        contentDescription = "Hapus catatan",
+                                        tint = AgroSlate500,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                            }
                         }
-                    }
-                    if (idx != reminders.lastIndex) {
-                        HorizontalDivider(color = Color(0xFFF1F5F9))
                     }
                 }
             }
@@ -839,13 +890,14 @@ private fun SyncNotesCard(
 @Composable
 private fun RecentMutationsCard(
     recentTransactions: List<StockTransactionEntity>,
-    onOpenAllTransactions: () -> Unit
+    onOpenAllTransactions: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = Color.White,
         border = BorderStroke(1.dp, AgroOutline),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Column {
             Row(
@@ -860,12 +912,6 @@ private fun RecentMutationsCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        Icons.Default.SwapVert,
-                        contentDescription = null,
-                        tint = AgroPrimary,
-                        modifier = Modifier.size(18.dp)
-                    )
                     Text(
                         "5 Mutasi Stok Terbaru",
                         fontWeight = FontWeight.ExtraBold,
@@ -908,10 +954,10 @@ private fun RecentMutationsCard(
                         isMasuk -> AgroEmerald
                         else -> AgroRed
                     }
-                    val signChar = when {
-                        isOpname -> "≈"
-                        isMasuk -> "+"
-                        else -> "-"
+                    val mutIcon = when {
+                        isOpname -> Icons.Default.FactCheck
+                        isMasuk -> Icons.Default.SouthWest
+                        else -> Icons.Default.NorthEast
                     }
                     val signedText = if (trx.qty > 0) "+${AgroFormatters.formatNumber(trx.qty)}" else AgroFormatters.formatNumber(trx.qty)
 
@@ -934,11 +980,11 @@ private fun RecentMutationsCard(
                                     .background(badgeBg),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    signChar,
-                                    color = badgeFg,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 16.sp
+                                Icon(
+                                    mutIcon,
+                                    contentDescription = null,
+                                    tint = badgeFg,
+                                    modifier = Modifier.size(17.dp)
                                 )
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -951,7 +997,7 @@ private fun RecentMutationsCard(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    "${trx.note} · ${AgroFormatters.formatDateTime(trx.timestamp)}",
+                                    "${AgroFormatters.formatDateTime(trx.timestamp)} · ${trx.note.ifBlank { "-" }}",
                                     fontSize = 11.5.sp,
                                     color = AgroSlate500,
                                     maxLines = 1,

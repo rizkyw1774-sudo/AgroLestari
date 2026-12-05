@@ -2,6 +2,7 @@ package com.agrolestari.gudang.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -222,16 +224,17 @@ fun OpnameScreen(
                             modifier = Modifier.padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(Icons.Default.FactCheck, contentDescription = null, tint = AgroAmber, modifier = Modifier.size(20.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    "Cek Fisik & Stok Opname",
-                                    fontSize = 17.sp,
+                                    "Catat Cek Fisik (Opname)",
+                                    fontSize = 18.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = AgroSlate900
+                                )
+                                Text(
+                                    "Samakan stok sistem dengan jumlah fisik nyata di rak gudang.",
+                                    fontSize = 12.5.sp,
+                                    color = AgroSlate500
                                 )
                             }
 
@@ -241,57 +244,89 @@ fun OpnameScreen(
                                 border = BorderStroke(1.dp, AgroAmberBorder),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(
-                                        "Mode Penyesuaian Stok Nyata",
-                                        fontSize = 12.5.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = AgroAmber
-                                    )
-                                    Text(
-                                        "Masukkan jumlah barang yang benar-benar ada di rak gudang saat ini. Selisih tercatat otomatis sebagai riwayat Opname.",
-                                        fontSize = 11.5.sp,
-                                        color = Color(0xFF92400E)
-                                    )
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(Color(0xFFFEF3C7)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Default.FactCheck, contentDescription = null, tint = AgroAmber, modifier = Modifier.size(17.dp))
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            "Mode Penyesuaian Stok Nyata",
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = Color(0xFF78350F)
+                                        )
+                                        Text(
+                                            "Selisih otomatis tercatat di buku mutasi & riwayat opname.",
+                                            fontSize = 11.sp,
+                                            color = Color(0xFF92400E)
+                                        )
+                                    }
                                 }
                             }
 
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("Pilih Barang untuk Dicek *", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AgroSlate700)
+                                Text("Pilih Barang *", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = AgroSlate700)
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
                                     color = Color(0xFFF8FAFC),
                                     border = BorderStroke(1.dp, AgroOutline),
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .height(50.dp)
                                         .clip(RoundedCornerShape(12.dp))
                                         .clickable(enabled = products.isNotEmpty()) { showProductPicker = true }
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                                        modifier = Modifier.padding(horizontal = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        if (selectedProduct != null) {
-                                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                                Text(
-                                                    selectedProduct.name,
-                                                    fontSize = 13.5.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = AgroSlate900,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                                Text(
-                                                    "Stok sistem: ${selectedProduct.sku} · ${AgroFormatters.formatNumber(selectedProduct.stock)} ${selectedProduct.unit}",
-                                                    fontSize = 11.5.sp,
-                                                    color = AgroSlate500
-                                                )
-                                            }
-                                        } else {
-                                            Text("Belum ada barang", fontSize = 13.sp, color = AgroSlate500, modifier = Modifier.weight(1f))
-                                        }
+                                        Text(
+                                            selectedProduct?.name ?: "— Pilih Barang Terlebih Dahulu —",
+                                            fontSize = 13.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (selectedProduct != null) AgroSlate900 else AgroSlate500,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f).padding(end = 8.dp)
+                                        )
                                         Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = AgroSlate500)
+                                    }
+                                }
+                                if (selectedProduct != null) {
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = Color(0xFFF8FAFC),
+                                        border = BorderStroke(1.dp, AgroOutline),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                "Stok di catatan sistem: ${selectedProduct.sku}",
+                                                fontSize = 12.sp,
+                                                color = AgroSlate700
+                                            )
+                                            Text(
+                                                "${AgroFormatters.formatNumber(selectedProduct.stock)} ${selectedProduct.unit}",
+                                                fontSize = 12.5.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = AgroPrimary
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -301,26 +336,43 @@ fun OpnameScreen(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.Top
                             ) {
-                                OutlinedTextField(
-                                    value = actualStockText,
-                                    onValueChange = { actualStockText = it },
-                                    label = { Text("Stok Fisik Nyata *") },
-                                    suffix = {
-                                        if (selectedProduct != null) {
-                                            Text(selectedProduct.unit, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AgroSlate500)
-                                        }
-                                    },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.weight(1f)
-                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text("Jumlah Fisik Nyata *", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = AgroSlate700)
+                                    OutlinedTextField(
+                                        value = actualStockText,
+                                        onValueChange = { actualStockText = it },
+                                        placeholder = { Text("0") },
+                                        suffix = {
+                                            if (selectedProduct != null) {
+                                                Text(selectedProduct.unit, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AgroSlate500)
+                                            }
+                                        },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            unfocusedContainerColor = Color(0xFFF8FAFC),
+                                            focusedContainerColor = Color.White,
+                                            unfocusedBorderColor = AgroOutline
+                                        ),
+                                        modifier = Modifier.fillMaxWidth().height(54.dp)
+                                    )
+                                }
 
-                                AgroDateTimeTrigger(
-                                    timestamp = timestamp,
-                                    onClick = { showDateTimePicker = true },
-                                    modifier = Modifier.weight(1.15f).padding(top = 6.dp)
-                                )
+                                Column(
+                                    modifier = Modifier.weight(1.1f),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text("Tanggal & Jam", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = AgroSlate700)
+                                    AgroDateTimeTrigger(
+                                        timestamp = timestamp,
+                                        onClick = { showDateTimePicker = true },
+                                        modifier = Modifier.fillMaxWidth().height(54.dp)
+                                    )
+                                }
                             }
 
                             if (selectedProduct != null) {

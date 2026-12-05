@@ -19,9 +19,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,9 +39,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.Upload
@@ -296,185 +299,252 @@ fun LaporanScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                val exportCard: @Composable () -> Unit = {
+                val exportCard: @Composable (Modifier) -> Unit = { cardMod ->
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = Color.White,
                         border = BorderStroke(1.dp, AgroOutline),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = cardMod.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(42.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(Color(0xFFD1FAE5)),
-                                    contentAlignment = Alignment.Center
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(18.dp),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    Icon(Icons.Default.TableChart, contentDescription = null, tint = AgroPrimary, modifier = Modifier.size(21.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .size(42.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(Color(0xFFD1FAE5)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Default.TableChart, contentDescription = null, tint = AgroPrimary, modifier = Modifier.size(21.dp))
+                                    }
+                                    Column {
+                                        Text("Ekspor & Cetak Laporan", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate900)
+                                        Text(
+                                            "Unduh Excel CSV, bagikan stok, atau cetak laporan PDF siap arsip.",
+                                            fontSize = 12.sp,
+                                            color = AgroSlate500
+                                        )
+                                    }
                                 }
-                                Column {
-                                    Text("Ekspor & Cetak Laporan", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate900)
+
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    val (csvSrc, csvMod) = rememberSpringPress()
+                                    Button(
+                                        onClick = { exportStockCsv() },
+                                        interactionSource = csvSrc,
+                                        modifier = csvMod.weight(1f).height(44.dp),
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = AgroPrimary),
+                                        contentPadding = PaddingValues(horizontal = 10.dp)
+                                    ) {
+                                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(5.dp))
+                                        Text("Data Stok (CSV)", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+
+                                    val (mutSrc, mutMod) = rememberSpringPress()
+                                    OutlinedButton(
+                                        onClick = { exportTransactionsCsv(onlyOpname = false) },
+                                        interactionSource = mutSrc,
+                                        modifier = mutMod.weight(1f).height(44.dp),
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.outlinedButtonColors(containerColor = AgroEmeraldBg),
+                                        border = BorderStroke(1.dp, AgroEmeraldBorder),
+                                        contentPadding = PaddingValues(horizontal = 10.dp)
+                                    ) {
+                                        Icon(Icons.Default.Download, contentDescription = null, tint = AgroPrimary, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(5.dp))
+                                        Text("Riwayat Mutasi", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AgroPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    val (shSrc, shMod) = rememberSpringPress()
+                                    Button(
+                                        onClick = { exportStockCsv() },
+                                        interactionSource = shSrc,
+                                        modifier = shMod.weight(1f).height(44.dp),
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Color(0xFFF1F5F9),
+                                            contentColor = AgroSlate900
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 10.dp)
+                                    ) {
+                                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(5.dp))
+                                        Text("Bagikan Stok", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+
+                                    val (pdfSrc, pdfMod) = rememberSpringPress()
+                                    Button(
+                                        onClick = {
+                                            shareNativePdfReport(context, products)
+                                            onToast("Laporan PDF siap dicetak atau dibagikan")
+                                        },
+                                        interactionSource = pdfSrc,
+                                        modifier = pdfMod.weight(1f).height(44.dp),
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = AgroSlate900),
+                                        contentPadding = PaddingValues(horizontal = 10.dp)
+                                    ) {
+                                        Icon(Icons.Default.Print, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(5.dp))
+                                        Text("Cetak / Simpan PDF", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                HorizontalDivider(color = Color(0xFFF1F5F9))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Text(
-                                        "Cetak laporan PDF atau buka data stok di Excel / Google Sheets.",
+                                        "Laporan Opname (CSV)",
                                         fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AgroPrimary,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .clickable { exportTransactionsCsv(onlyOpname = true) }
+                                            .padding(horizontal = 4.dp, vertical = 3.dp)
+                                    )
+                                    Text(
+                                        "Format Excel & PDF",
+                                        fontSize = 11.5.sp,
                                         color = AgroSlate500
                                     )
-                                }
-                            }
-
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                val (csvSrc, csvMod) = rememberSpringPress()
-                                Button(
-                                    onClick = { exportStockCsv() },
-                                    interactionSource = csvSrc,
-                                    modifier = csvMod.weight(1f).height(46.dp),
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = AgroPrimary),
-                                    contentPadding = PaddingValues(horizontal = 10.dp)
-                                ) {
-                                    Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Stok Excel (CSV)", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-
-                                val (pdfSrc, pdfMod) = rememberSpringPress()
-                                OutlinedButton(
-                                    onClick = {
-                                        shareNativePdfReport(context, products)
-                                        onToast("Laporan PDF siap dicetak atau dibagikan")
-                                    },
-                                    interactionSource = pdfSrc,
-                                    modifier = pdfMod.weight(1f).height(46.dp),
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, AgroOutline),
-                                    contentPadding = PaddingValues(horizontal = 10.dp)
-                                ) {
-                                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = AgroRed, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Cetak PDF", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AgroSlate900, maxLines = 1)
-                                }
-                            }
-
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                OutlinedButton(
-                                    onClick = { exportTransactionsCsv(onlyOpname = false) },
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, AgroOutline),
-                                    contentPadding = PaddingValues(horizontal = 10.dp),
-                                    modifier = Modifier.weight(1f).height(42.dp)
-                                ) {
-                                    Text("Riwayat Mutasi (CSV)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AgroSlate700, maxLines = 1)
-                                }
-                                OutlinedButton(
-                                    onClick = { exportTransactionsCsv(onlyOpname = true) },
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, AgroOutline),
-                                    contentPadding = PaddingValues(horizontal = 10.dp),
-                                    modifier = Modifier.weight(1f).height(42.dp)
-                                ) {
-                                    Text("Laporan Opname (CSV)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AgroSlate700, maxLines = 1)
                                 }
                             }
                         }
                     }
                 }
 
-                val backupCard: @Composable () -> Unit = {
+                val backupCard: @Composable (Modifier) -> Unit = { cardMod ->
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = Color.White,
                         border = BorderStroke(1.dp, AgroOutline),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = cardMod.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(42.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(Color(0xFFFEF3C7)),
-                                    contentAlignment = Alignment.Center
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(18.dp),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    Icon(Icons.Default.Storage, contentDescription = null, tint = AgroAmber, modifier = Modifier.size(21.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .size(42.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(Color(0xFFFEF3C7)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Default.Storage, contentDescription = null, tint = AgroAmber, modifier = Modifier.size(21.dp))
+                                    }
+                                    Column {
+                                        Text("Cadangan Data Permanen (Backup)", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate900)
+                                        Text(
+                                            "Simpan file cadangan penuh JSON ke memori HP atau pulihkan dari file lama.",
+                                            fontSize = 12.sp,
+                                            color = AgroSlate500
+                                        )
+                                    }
                                 }
-                                Column {
-                                    Text("Cadangan Data Permanen (Backup)", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate900)
+
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (lastBackupTs > 0L) AgroEmeraldBg else AgroAmberBg,
+                                    border = BorderStroke(1.dp, if (lastBackupTs > 0L) AgroEmeraldBorder else AgroAmberBorder),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
                                     Text(
-                                        "Simpan salinan data ke file agar aman meski aplikasi dihapus.",
+                                        if (lastBackupTs > 0L) {
+                                            "Terakhir dibackup manual: ${AgroFormatters.formatDateTime(lastBackupTs)}"
+                                        } else {
+                                            "Belum pernah melakukan backup manual. Disarankan simpan cadangan ke file JSON secara berkala."
+                                        },
                                         fontSize = 12.sp,
-                                        color = AgroSlate500
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (lastBackupTs > 0L) AgroEmerald else Color(0xFF92400E),
+                                        modifier = Modifier.padding(12.dp)
                                     )
                                 }
-                            }
 
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (lastBackupTs > 0L) AgroEmeraldBg else AgroAmberBg,
-                                border = BorderStroke(1.dp, if (lastBackupTs > 0L) AgroEmeraldBorder else AgroAmberBorder),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    if (lastBackupTs > 0L) {
-                                        "Terakhir dibackup manual: ${AgroFormatters.formatDateTime(lastBackupTs)}"
-                                    } else {
-                                        "Belum pernah melakukan backup manual. Disarankan simpan cadangan ke file JSON secara berkala."
-                                    },
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (lastBackupTs > 0L) AgroEmerald else Color(0xFF92400E),
-                                    modifier = Modifier.padding(12.dp)
-                                )
-                            }
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    val (bkSrc, bkMod) = rememberSpringPress()
+                                    Button(
+                                        onClick = { exportBackupJson() },
+                                        interactionSource = bkSrc,
+                                        modifier = bkMod.weight(1f).height(44.dp),
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = AgroSlate900),
+                                        contentPadding = PaddingValues(horizontal = 10.dp)
+                                    ) {
+                                        Icon(Icons.Default.Backup, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(5.dp))
+                                        Text("Simpan Backup (JSON)", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
 
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                val (bkSrc, bkMod) = rememberSpringPress()
-                                Button(
-                                    onClick = { exportBackupJson() },
-                                    interactionSource = bkSrc,
-                                    modifier = bkMod.weight(1f).height(44.dp),
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = AgroSlate900),
-                                    contentPadding = PaddingValues(horizontal = 10.dp)
-                                ) {
-                                    Icon(Icons.Default.Backup, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Simpan Backup", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                }
-
-                                val (rsSrc, rsMod) = rememberSpringPress()
-                                OutlinedButton(
-                                    onClick = { jsonPickerLauncher.launch(arrayOf("application/json", "*/*")) },
-                                    interactionSource = rsSrc,
-                                    modifier = rsMod.weight(1f).height(44.dp),
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, AgroOutline),
-                                    contentPadding = PaddingValues(horizontal = 10.dp)
-                                ) {
-                                    Icon(Icons.Default.Upload, contentDescription = null, tint = AgroSlate700, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Pulihkan JSON", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AgroSlate900)
+                                    val (rsSrc, rsMod) = rememberSpringPress()
+                                    Button(
+                                        onClick = { jsonPickerLauncher.launch(arrayOf("application/json", "*/*")) },
+                                        interactionSource = rsSrc,
+                                        modifier = rsMod.weight(1f).height(44.dp),
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Color(0xFFF1F5F9),
+                                            contentColor = AgroSlate900
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 10.dp)
+                                    ) {
+                                        Icon(Icons.Default.Upload, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(5.dp))
+                                        Text("Pulihkan (JSON)", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
                                 }
                             }
 
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                Text(
-                                    "Reset Data Bawaan",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = AgroRed,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .clickable { showResetConfirm = true }
-                                        .padding(horizontal = 6.dp, vertical = 3.dp)
-                                )
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                HorizontalDivider(color = Color(0xFFF1F5F9))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        "Butuh mulai dari data awal contoh?",
+                                        fontSize = 11.5.sp,
+                                        color = AgroSlate500
+                                    )
+                                    Text(
+                                        "Reset Data Bawaan",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AgroRed,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .clickable { showResetConfirm = true }
+                                            .padding(horizontal = 6.dp, vertical = 3.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -482,17 +552,19 @@ fun LaporanScreen(
 
                 if (splitTopCards) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.Top
                     ) {
-                        Box(modifier = Modifier.weight(1f)) { exportCard() }
-                        Box(modifier = Modifier.weight(1f)) { backupCard() }
+                        exportCard(Modifier.weight(1f).fillMaxHeight())
+                        backupCard(Modifier.weight(1f).fillMaxHeight())
                     }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        exportCard()
-                        backupCard()
+                        exportCard(Modifier)
+                        backupCard(Modifier)
                     }
                 }
             }
@@ -822,19 +894,27 @@ fun LaporanScreen(
                                 border = BorderStroke(1.dp, AgroOutline),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Column {
-                                    Row(
+                                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                    val minTableWidth = 560.dp
+                                    val tableWidth = if (maxWidth < minTableWidth) minTableWidth else maxWidth
+                                    Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .background(Color(0xFFF8FAFC))
-                                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                                            .then(if (maxWidth < minTableWidth) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
                                     ) {
-                                        Text("SKU & BARANG", modifier = Modifier.weight(2f), fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500)
-                                        Text("STOK", modifier = Modifier.weight(0.95f), fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
-                                        Text("MODAL ASET", modifier = Modifier.weight(1.15f), fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
-                                        Text("EST. LABA", modifier = Modifier.weight(1.1f), fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
-                                    }
-                                    HorizontalDivider(color = AgroOutline)
+                                        Column(modifier = Modifier.width(tableWidth)) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .background(Color(0xFFF8FAFC))
+                                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                                            ) {
+                                                Text("SKU & BARANG", modifier = Modifier.weight(2f), fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500)
+                                                Text("STOK", modifier = Modifier.weight(0.95f), fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
+                                                Text("MODAL ASET", modifier = Modifier.weight(1.15f), fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
+                                                Text("EST. LABA", modifier = Modifier.weight(1.1f), fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
+                                            }
+                                            HorizontalDivider(color = AgroOutline)
 
                                     filteredProducts.forEachIndexed { idx, p ->
                                         val isExpanded = expandedRowId == p.id
@@ -955,6 +1035,8 @@ fun LaporanScreen(
                                         }
                                         if (idx != filteredProducts.lastIndex) {
                                             HorizontalDivider(color = Color(0xFFF1F5F9))
+                                        }
+                                    }
                                         }
                                     }
                                 }

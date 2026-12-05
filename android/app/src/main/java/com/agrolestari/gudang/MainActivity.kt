@@ -87,6 +87,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -250,13 +251,21 @@ fun AgroLestariApp(vm: AgroViewModel = viewModel()) {
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Image(
-                                    painter = painterResource(R.drawable.ic_agro_brand),
-                                    contentDescription = "Logo Agro Lestari",
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                )
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = Color.White,
+                                    border = BorderStroke(1.dp, AgroOutline),
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Image(
+                                        painter = painterResource(R.drawable.ic_agro_brand_logo),
+                                        contentDescription = "Logo Agro Lestari",
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(3.dp)
+                                    )
+                                }
                                 Column {
                                     Text(
                                         "Agro Lestari",
@@ -341,7 +350,7 @@ fun AgroLestariApp(vm: AgroViewModel = viewModel()) {
                                         Icon(
                                             Icons.Default.SwapHoriz,
                                             contentDescription = null,
-                                            tint = AgroSlate700,
+                                            tint = AgroPrimary,
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Spacer(Modifier.width(6.dp))
@@ -349,7 +358,7 @@ fun AgroLestariApp(vm: AgroViewModel = viewModel()) {
                                             "Transfer",
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp,
-                                            color = AgroSlate900
+                                            color = AgroPrimary
                                         )
                                     }
                                 } else {
@@ -369,7 +378,7 @@ fun AgroLestariApp(vm: AgroViewModel = viewModel()) {
                                             Icon(
                                                 Icons.Default.SwapHoriz,
                                                 contentDescription = "Transfer",
-                                                tint = AgroSlate700,
+                                                tint = AgroPrimary,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                         }
@@ -650,7 +659,7 @@ private fun AgroDesktopSidebar(
     Surface(
         color = Color.White,
         modifier = Modifier
-            .width(248.dp)
+            .width(256.dp)
             .fillMaxHeight()
     ) {
         Row(modifier = Modifier.fillMaxSize()) {

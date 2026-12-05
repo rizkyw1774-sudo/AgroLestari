@@ -169,7 +169,7 @@ fun KatalogScreen(
                                         color = AgroSlate900
                                     )
                                     Text(
-                                        "Kelola nama barang, kategori, satuan kemasan, dan harga modal/jual.",
+                                        "Kelola stok fisik, harga modal & jual, serta lokasi rak penyimpanan.",
                                         fontSize = 12.5.sp,
                                         color = AgroSlate500
                                     )
@@ -196,7 +196,7 @@ fun KatalogScreen(
                                     color = AgroSlate900
                                 )
                                 Text(
-                                    "Kelola nama barang, kategori, satuan kemasan, dan harga modal/jual.",
+                                    "Kelola stok fisik, harga modal & jual, serta lokasi rak penyimpanan.",
                                     fontSize = 12.sp,
                                     color = AgroSlate500
                                 )
@@ -224,7 +224,7 @@ fun KatalogScreen(
                                 OutlinedTextField(
                                     value = searchQuery,
                                     onValueChange = onSearchChange,
-                                    placeholder = { Text("Cari nama barang, SKU, atau kategori…", fontSize = 13.sp) },
+                                    placeholder = { Text("Cari nama barang, SKU, atau lokasi rak…", fontSize = 13.sp) },
                                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
                                     trailingIcon = {
                                         if (searchQuery.isNotEmpty()) {
@@ -273,7 +273,7 @@ fun KatalogScreen(
                                 OutlinedTextField(
                                     value = searchQuery,
                                     onValueChange = onSearchChange,
-                                    placeholder = { Text("Cari nama barang, SKU, atau kategori…", fontSize = 13.sp) },
+                                    placeholder = { Text("Cari nama barang, SKU, atau lokasi rak…", fontSize = 13.sp) },
                                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
                                     trailingIcon = {
                                         if (searchQuery.isNotEmpty()) {
@@ -331,7 +331,7 @@ fun KatalogScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             CategoryFilterPill(
-                                label = "Semua",
+                                label = "Semua Kategori",
                                 selected = selectedCategory == "SEMUA",
                                 onClick = { onCategoryChange("SEMUA") }
                             )
@@ -406,13 +406,13 @@ fun KatalogScreen(
                                     .padding(horizontal = 18.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("BARANG & SKU", modifier = Modifier.weight(2.3f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500)
-                                Text("KATEGORI", modifier = Modifier.weight(1.1f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500)
-                                Text("HARGA MODAL", modifier = Modifier.weight(1.1f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
-                                Text("HARGA JUAL", modifier = Modifier.weight(1.1f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
-                                Text("STOK FISIK", modifier = Modifier.weight(1.05f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
-                                Text("STATUS", modifier = Modifier.weight(0.95f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.Center)
-                                Text("AKSI", modifier = Modifier.weight(1.75f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
+                                Text("BARANG & SKU", modifier = Modifier.weight(2.15f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500)
+                                Text("KATEGORI", modifier = Modifier.weight(1.0f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500)
+                                Text("HARGA MODAL", modifier = Modifier.weight(1.05f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
+                                Text("HARGA JUAL", modifier = Modifier.weight(1.05f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
+                                Text("STOK FISIK", modifier = Modifier.weight(1.0f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
+                                Text("STATUS", modifier = Modifier.weight(0.9f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.Center)
+                                Text("AKSI", modifier = Modifier.weight(1.85f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AgroSlate500, textAlign = TextAlign.End)
                             }
                             HorizontalDivider(color = AgroOutline)
 
@@ -530,7 +530,7 @@ private fun CategoryFilterPill(
     onClick: () -> Unit
 ) {
     val bg by animateColorAsState(
-        targetValue = if (selected) AgroPrimary else Color(0xFFF1F5F9),
+        targetValue = if (selected) AgroPrimary else Color(0xFFF8FAFC),
         animationSpec = tween(180),
         label = "catPillBg"
     )
@@ -542,6 +542,7 @@ private fun CategoryFilterPill(
     Surface(
         shape = RoundedCornerShape(10.dp),
         color = bg,
+        border = BorderStroke(1.dp, if (selected) AgroPrimary else AgroOutline),
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
             .clickable { onClick() }
@@ -551,6 +552,8 @@ private fun CategoryFilterPill(
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = fg,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
         )
     }
@@ -576,7 +579,7 @@ private fun KatalogTableRow(
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(2.3f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(modifier = Modifier.weight(2.15f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 product.name,
                 fontSize = 13.5.sp,
@@ -601,7 +604,7 @@ private fun KatalogTableRow(
             }
         }
 
-        Box(modifier = Modifier.weight(1.1f)) {
+        Box(modifier = Modifier.weight(1.0f)) {
             Surface(
                 shape = RoundedCornerShape(8.dp),
                 color = Color(0xFFF1F5F9)
@@ -620,7 +623,7 @@ private fun KatalogTableRow(
 
         Text(
             AgroFormatters.formatRupiah(product.cost),
-            modifier = Modifier.weight(1.1f),
+            modifier = Modifier.weight(1.05f),
             fontSize = 12.5.sp,
             color = AgroSlate700,
             textAlign = TextAlign.End
@@ -628,14 +631,14 @@ private fun KatalogTableRow(
 
         Text(
             AgroFormatters.formatRupiah(product.price),
-            modifier = Modifier.weight(1.1f),
+            modifier = Modifier.weight(1.05f),
             fontSize = 12.5.sp,
             fontWeight = FontWeight.Bold,
             color = AgroSlate900,
             textAlign = TextAlign.End
         )
 
-        Column(modifier = Modifier.weight(1.05f), horizontalAlignment = Alignment.End) {
+        Column(modifier = Modifier.weight(1.0f), horizontalAlignment = Alignment.End) {
             Text(
                 "${AgroFormatters.formatNumber(product.stock)} ${product.unit}",
                 fontSize = 13.sp,
@@ -649,12 +652,12 @@ private fun KatalogTableRow(
             )
         }
 
-        Box(modifier = Modifier.weight(0.95f), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.weight(0.9f), contentAlignment = Alignment.Center) {
             StockStatusBadge(status)
         }
 
         Row(
-            modifier = Modifier.weight(1.75f),
+            modifier = Modifier.weight(1.85f),
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -667,14 +670,15 @@ private fun KatalogTableRow(
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(interactionSource = trxSrc, indication = null) { onQuickTransaction() }
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(Icons.Default.SwapVert, contentDescription = null, tint = AgroPrimary, modifier = Modifier.size(13.dp))
-                    Text("Catat Stok", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AgroPrimary)
-                }
+                Text(
+                    "Catat Stok",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AgroPrimary,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                )
             }
             IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
                 Icon(Icons.Default.Edit, contentDescription = "Edit barang", tint = AgroSlate700, modifier = Modifier.size(16.dp))
